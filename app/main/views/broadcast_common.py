@@ -649,11 +649,22 @@ def search_flood_warning_areas_as_a_list(service_id, message_type, message_id=No
                 area_ids = areas_api_client.get_flood_warning_areas_by_ta_codes(ids)
                 message.add_areas(message.id, message.service_id, [*area_ids], message_type, library.version_id)
             except Exception as e:
-                if "appears in the list more than once" in e.message:
+                if e.message.startswith("duplicate_"):
                     form.form_errors = ["All Flood Warning TA codes must be unique"]
+                    dup_area = e.message.replace("duplicate_", "")
+                    form.areas.errors.append(
+                        f"Flood Warning TA code '{dup_area}' currently appears in the list more than once"
+                    )
+                elif e.message == "missing_data":
+                    form.form_errors = ["Enter at least 1 Flood Warning TA code"]
+                    form.areas.errors.append("This field is required")
+                elif e.message == "exceeds_limit":
+                    form.form_errors = ["Maximum of 25 TA codes in an emergency alert"]
+                    form.areas.errors.append("Maximum of 25 TA codes in an emergency alert")
                 else:
-                    form.form_errors = ["Flood Warning TA code not found"]
-                form.areas.errors.append(e.message)
+                    form.form_errors = [e.message]
+                    form.areas.errors.append(e.message)
+
                 return render_template(
                     "views/broadcast/search-flood-warnings-list.html",
                     broadcast_message=message,
@@ -720,11 +731,20 @@ def search_local_authority_areas_as_a_list(service_id, message_type, message_id=
         try:
             area_ids = areas_api_client.get_local_authorities_by_names(ids)
         except Exception as e:
-            form.areas.errors.append(e.message)
-            if "appears in the list more than once" in e.message:
+            if e.message.startswith("duplicate_"):
                 form.form_errors = ["All local authorities must be unique"]
+                dup_area = e.message.replace("duplicate_", "")
+                form.areas.errors.append(f"{dup_area} appears in the list more than once")
+            elif e.message == "missing_data":
+                form.form_errors = ["Enter at least 1 local authority"]
+                form.areas.errors.append("This field is required")
+            elif e.message == "exceeds_limit":
+                form.form_errors = ["Maximum of 25 local authorities allowed as a list in one emergency alert"]
+                form.areas.errors.append("Maximum of 25 local authorities allowed as a list in one emergency alert")
             else:
                 form.form_errors = ["Local authority not found"]
+                form.areas.errors.append(e.message)
+
             return render_template(
                 "views/broadcast/search-local-authority-list.html",
                 broadcast_message=message,
