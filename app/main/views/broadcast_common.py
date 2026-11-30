@@ -662,7 +662,7 @@ def search_flood_warning_areas_as_a_list(service_id, message_type, message_id=No
                     form.form_errors = ["Maximum of 25 TA codes in an emergency alert"]
                     form.areas.errors.append("Maximum of 25 TA codes in an emergency alert")
                 else:
-                    form.form_errors = [e.message]
+                    form.form_errors = ["Flood Warning TA code not found"]
                     form.areas.errors.append(e.message)
 
                 return render_template(
