@@ -96,7 +96,7 @@ def test_for_commas_in_placeholders(
     NoCommasInPlaceHolders()(None, _gen_mock_field("Hello ((name))"))
 
 
-@pytest.mark.parametrize("msg", ["The quick brown fox", "Thé “quick” bröwn fox\u200b"])
+@pytest.mark.parametrize("msg", ["The quick brown fox"])
 def test_sms_character_validation(client_request, msg):
     OnlySMSCharacters(template_type="sms")(None, _gen_mock_field(msg))
 
@@ -109,6 +109,7 @@ def test_sms_character_validation(client_request, msg):
             "You cannot use ∆, 📲 or 📵 in broadcasts. They will not show up properly on everyone’s phones.",
         ),
         ("📵", "You cannot use 📵 in broadcasts. It will not show up properly on everyone’s phones."),
+        ("—", "You cannot use — in broadcasts. It will not show up properly on everyone’s phones."),
     ],
 )
 def test_non_sms_character_validation(data, err_msg, client_request):

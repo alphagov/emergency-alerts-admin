@@ -120,7 +120,7 @@ class OnlySMSCharacters:
         super().__init__(*args, **kwargs)
 
     def __call__(self, form, field):
-        non_sms_characters = sorted(list(SanitiseSMS.get_non_compatible_characters(field.data)))
+        non_sms_characters = sorted(set(c for c in field.data if c not in SanitiseSMS.ALLOWED_CHARACTERS))
         if non_sms_characters:
             raise ValidationError(
                 "You cannot use {} in {}. {} will not show up properly on everyone’s phones.".format(
