@@ -975,14 +975,14 @@ def test_should_not_update_broadcast_template_with_emoji(
     assert mock_update_template.called is False
 
 
-def test_should_create_broadcast_template_without_downgrading_unicode_characters(
+def test_should_not_create_broadcast_template_with_unicode_replacements(
     client_request, mock_get_template_from_id, mocker, fake_uuid
 ):
     msg = "here:\tare some “fancy quotes” and non\u200bbreaking\u200bspaces"
     template = template_json(SERVICE_ONE_ID, fake_uuid, reference="Template")
     mock_create_template = mocker.patch("app.models.template.Template.create", return_value=Template(template))
 
-    client_request.post(
+    page = client_request.post(
         ".add_service_template",
         service_id=SERVICE_ONE_ID,
         template_type="broadcast",
@@ -992,12 +992,10 @@ def test_should_create_broadcast_template_without_downgrading_unicode_characters
             "template_type": "broadcast",
             "service": SERVICE_ONE_ID,
         },
-        expected_status=302,
+        _expected_status=200,
     )
-
-    mock_create_template.assert_called_with(
-        content=msg, reference="new name", service_id=SERVICE_ONE_ID, template_folder_id=None
-    )
+    assert "You cannot use \t, \u200b, “ or ” in broadcasts." in page.text
+    assert mock_create_template.called is False
 
 
 def test_should_not_show_redaction_stuff_for_broadcasts(
