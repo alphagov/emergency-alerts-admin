@@ -2975,9 +2975,9 @@ def test_add_flood_warning_areas_in_bulk_with_delimiters(
         areas={
             "ids": ["011FWBWH", "011FWCN1A", "011FWCN1B"],
             "names": [
-                "Whitehaven Sea Lock failure, town centre and North Shore Rd",
-                ("Cumbrian coastline from Gretna to Silloth including Port Carlisle, " "Skinburness and Rockcliffe"),
-                ("Cumbrian coastline from Gretna to Silloth, between Longtown and " "Skinburness"),
+                "Whitehaven",
+                ("Coast Gretna, Silloth, Port Carlisle, Skinburness"),
+                ("Coast Gretna to Silloth, Longtown to Skinburness"),
             ],
             "simple_polygons": [],
         },
