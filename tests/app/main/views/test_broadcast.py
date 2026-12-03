@@ -7159,7 +7159,7 @@ def test_view_draft_broadcast_message_page(
             ),
             MockArea(
                 {
-                    "id": "E92000001",
+                    "id": "S92000003",
                     "name": "Scotland",
                 }
             ),
