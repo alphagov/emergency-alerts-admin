@@ -29,8 +29,15 @@ class BaseBroadcast(JSONModel):
             self.get_areas_by_id_failed = False
             return []
 
+        # Create lookup of saved area names per id - these may be customised, i.e. 1km around postcode etc.
+        areas_name_lookup = dict(zip(area_ids, area_names))
+
         try:
             areas = Areas().get(area_ids, area_names)
+            # Restore customised area names if present
+            for area in areas:
+                if area.id in areas_name_lookup:
+                    area.name = areas_name_lookup[area.id]
             self.get_areas_by_id_failed = False
             return areas
         except Exception:
