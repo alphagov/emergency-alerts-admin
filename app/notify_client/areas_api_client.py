@@ -29,9 +29,9 @@ class AreasAPIClient(AdminAPIClient):
         data = {"area_names": names}
         return self.post(url="/areas/get-local-authorities-by-names", data=data)["data"]
 
-    def get_flood_warning_areas_by_ta_codes(self, names):
-        data = {"ta_codes": names}
-        return self.post(url="/areas/get-flood-warning-areas-by-geographic-ids", data=data)["data"]
+    def get_areas_by_geographic_ids_and_type(self, names, library_type):
+        data = {"geographic_ids": names, "library_type": library_type}
+        return self.post(url="/areas/get-areas-by-geographic-ids-and-type", data=data)["data"]
 
     def get_area_dict(self, area_ids):
         data = {"area_ids": area_ids}

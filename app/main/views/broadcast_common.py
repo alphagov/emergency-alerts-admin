@@ -607,7 +607,7 @@ def search_flood_warning_areas(service_id, message_type, message_id=None):
         area_id = form.flood_warning_area.data
         if message:
             try:
-                area_ids = areas_api_client.get_flood_warning_areas_by_ta_codes([area_id])
+                area_ids = areas_api_client.get_areas_by_geographic_ids_and_type([area_id], "flood_warning_areas")
                 message = message.add_areas(message.id, message.service_id, area_ids, message_type, library.version_id)
             except Exception as e:
                 form.flood_warning_area.errors.append(e.message)
@@ -646,7 +646,7 @@ def search_flood_warning_areas_as_a_list(service_id, message_type, message_id=No
         ids = split_text_by_comma_and_newline(form.areas.data)
         if message:
             try:
-                area_ids = areas_api_client.get_flood_warning_areas_by_ta_codes(ids)
+                area_ids = areas_api_client.get_areas_by_geographic_ids_and_type(ids, "flood_warning_areas")
                 message.add_areas(message.id, message.service_id, [*area_ids], message_type, library.version_id)
             except Exception as e:
                 if e.message.startswith("duplicate_"):
@@ -663,7 +663,7 @@ def search_flood_warning_areas_as_a_list(service_id, message_type, message_id=No
                     form.areas.errors.append("Maximum of 25 TA codes in an emergency alert")
                 else:
                     form.form_errors = ["Flood Warning TA code not found"]
-                    form.areas.errors.append(e.message)
+                    form.areas.errors.append(f"Flood Warning TA code {e.message}")
 
                 return render_template(
                     "views/broadcast/search-flood-warnings-list.html",

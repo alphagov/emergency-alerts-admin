@@ -2822,7 +2822,7 @@ def test_add_flood_warning_area(
         }
     ]
     mocker.patch(
-        "app.areas_api_client.get_flood_warning_areas_by_ta_codes",
+        "app.areas_api_client.get_areas_by_geographic_ids_and_type",
         return_value=["011FWCN2M"],
     )
     mocker.patch(
@@ -2942,7 +2942,7 @@ def test_add_flood_warning_areas_in_bulk_with_delimiters(
     ]
 
     mocker.patch(
-        "app.areas_api_client.get_flood_warning_areas_by_ta_codes",
+        "app.areas_api_client.get_areas_by_geographic_ids_and_type",
         return_value=["011FWBWH", "011FWCN1A", "011FWCN1B"],
     )
     mocker.patch(
@@ -3140,7 +3140,7 @@ def test_remove_flood_warning_area(
         "geographic_id": "011FWCN2M",
     }
     mocker.patch(
-        "app.areas_api_client.get_flood_warning_areas_by_ta_codes",
+        "app.areas_api_client.get_areas_by_geographic_ids_and_type",
         return_value=[area],
     )
 
@@ -3266,7 +3266,7 @@ def test_error_if_flood_warning_code_bulk_input_invalid(
     mock_get_libraries,
 ):
     mocker.patch(
-        "app.areas_api_client.get_flood_warning_areas_by_ta_codes",
+        "app.areas_api_client.get_areas_by_geographic_ids_and_type",
         return_value=[
             {
                 "id": "area-id",
@@ -3280,7 +3280,7 @@ def test_error_if_flood_warning_code_bulk_input_invalid(
     mock_add_areas_returns_error_for_invalid_input.side_effect = type(
         "MockAreaError",
         (Exception,),
-        {"message": "Flood Warning TA code not found"},
+        {"message": "not found"},
     )()
     service_one["permissions"] += ["broadcast"]
     mocker.patch(
