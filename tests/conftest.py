@@ -2730,7 +2730,7 @@ def mock_get_libraries(mocker):
             {
                 "id": "postcodes",
                 "name": "Postcode areas",
-                "name_singular": "Postcode area",
+                "name_singular": "Postcode",
                 "examples": [],
                 "route": "postcodes",
                 "areas": [],
