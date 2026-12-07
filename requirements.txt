@@ -35,7 +35,7 @@ certifi==2026.10.19
     #   pyproj
     #   requests
     #   signxml
-cffi==1.17.1
+cffi==2.1.1
     # via cryptography
 charset-normalizer==3.4.2
     # via requests
@@ -43,7 +43,7 @@ click==8.2.1
     # via
     #   black
     #   flask
-cryptography==44.0.3
+cryptography==51.0.1
     # via
     #   fido2
     #   moto
@@ -71,7 +71,7 @@ emergency-alerts-utils @ git+https://github.com/alphagov/emergency-alerts-utils.
     # via -r requirements.in
 execnet==2.1.1
     # via pytest-xdist
-fido2==1.2.0
+fido2==2.2.1
     # via -r requirements.in
 flake8==7.3.0
     # via
