@@ -3,9 +3,10 @@ import base64
 from fido2 import cbor
 from fido2.cose import UnsupportedKey
 from fido2.webauthn import (
-    AttestationObject,
     AttestedCredentialData,
-    CollectedClientData,
+    AuthenticatorAttestationResponse,
+    PublicKeyCredentialType,
+    RegistrationResponse,
 )
 from flask import current_app
 
@@ -35,10 +36,19 @@ class WebAuthnCredential(JSONModel):
         server = current_app.webauthn_server
 
         try:
+            attest_response = AuthenticatorAttestationResponse(
+                client_data=response["clientDataJSON"],
+                attestation_object=response["attestationObject"],
+            )
+            credential_id = attest_response.attestation_object.auth_data.credential_data.credential_id
+            registration_response = RegistrationResponse(
+                raw_id=credential_id,
+                response=attest_response,
+                type=PublicKeyCredentialType.PUBLIC_KEY,
+            )
             auth_data = server.register_complete(
                 state,
-                CollectedClientData(response["clientDataJSON"]),
-                AttestationObject(response["attestationObject"]),
+                registration_response,
             )
         except ValueError as e:
             raise RegistrationError(e)

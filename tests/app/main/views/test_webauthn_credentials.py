@@ -74,7 +74,7 @@ def test_begin_register_returns_encoded_options(
 
     user_options = webauthn_options["user"]
     assert user_options["name"] == platform_admin_user["email_address"]
-    assert user_options["id"] == bytes(platform_admin_user["id"], "utf-8")
+    assert base64.b64decode(user_options["id"]) == bytes(platform_admin_user["id"], "utf-8")
 
     relying_party_options = webauthn_options["rp"]
     assert relying_party_options["name"] == "GOV.UK Emergency Alerts"
