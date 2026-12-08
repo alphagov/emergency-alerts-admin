@@ -459,10 +459,13 @@ def search_coordinates(service_id, coordinate_type, message_type, message_id=Non
         second_coordinate = float(form.data["second_coordinate"])
         if not areas_api_client.check_coordinates_valid(first_coordinate, second_coordinate, coordinate_type):
             adding_invalid_coords_errors_to_form(coordinate_type, form)
-        form.pre_validate(form)
-        centroid_coords = areas_api_client.get_coordinate_centroid(first_coordinate, second_coordinate, coordinate_type)
-        centroid_point = shapely.wkt.loads(centroid_coords)
-        marker = [centroid_point.y, centroid_point.x]
+            form.pre_validate(form)
+        else:
+            centroid_coords = areas_api_client.get_coordinate_centroid(
+                first_coordinate, second_coordinate, coordinate_type
+            )
+            centroid_point = shapely.wkt.loads(centroid_coords)
+            marker = [centroid_point.y, centroid_point.x]
     elif coordinates_and_radius_entered(request, form):
         """
         If both radius and coordinates entered, then coordinates are checked to determine if within
