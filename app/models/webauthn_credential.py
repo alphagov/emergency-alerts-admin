@@ -12,6 +12,7 @@ from flask import current_app
 
 from app.models import JSONModel, ModelList
 from app.notify_client.user_api_client import user_api_client
+from app.utils.cbor import to_raw_cbor_encodable
 
 
 class RegistrationError(Exception):
@@ -60,10 +61,10 @@ class WebAuthnCredential(JSONModel):
             {
                 "name": "Unnamed key",
                 "credential_data": base64.b64encode(
-                    cbor.encode(auth_data.credential_data),
+                    cbor.encode(to_raw_cbor_encodable(auth_data.credential_data)),
                 ).decode("utf-8"),
                 "registration_response": base64.b64encode(
-                    cbor.encode(response),
+                    cbor.encode(to_raw_cbor_encodable(response)),
                 ).decode("utf-8"),
             }
         )

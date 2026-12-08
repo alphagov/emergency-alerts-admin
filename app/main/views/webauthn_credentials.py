@@ -11,6 +11,7 @@ from app.main import main
 from app.models.user import User
 from app.models.webauthn_credential import RegistrationError, WebAuthnCredential
 from app.notify_client.user_api_client import user_api_client
+from app.utils.cbor import to_raw_cbor_encodable
 from app.utils.login import email_needs_revalidating, log_in_user, redirect_to_sign_in
 from app.utils.user import user_is_logged_in
 
@@ -35,14 +36,14 @@ def webauthn_begin_register():
     )
 
     session["webauthn_registration_state"] = state
-    return cbor.encode(registration_data)
+    return cbor.encode(to_raw_cbor_encodable(registration_data))
 
 
 @main.route("/webauthn/register", methods=["POST"])
 @user_is_logged_in
 def webauthn_complete_register():
     if "webauthn_registration_state" not in session:
-        return cbor.encode("No registration in progress"), 400
+        return cbor.encode(to_raw_cbor_encodable("No registration in progress")), 400
 
     try:
         credential = WebAuthnCredential.from_registration(
@@ -54,7 +55,7 @@ def webauthn_complete_register():
         current_app.logger.info(f"User {current_user.id} could not register a new webauthn token - {e}")
         abort(400)
 
-    return cbor.encode("")
+    return cbor.encode(to_raw_cbor_encodable(""))
 
 
 @main.route("/webauthn/authenticate", methods=["GET"])
@@ -80,7 +81,7 @@ def webauthn_begin_authentication():
         user_verification="discouraged",  # don't ask for PIN
     )
     session["webauthn_authentication_state"] = state
-    return cbor.encode(authentication_data)
+    return cbor.encode(to_raw_cbor_encodable(authentication_data))
 
 
 @main.route("/webauthn/authenticate", methods=["POST"])
@@ -99,7 +100,7 @@ def webauthn_complete_authentication():
     webauthn_credential_used_for_login = _verify_webauthn_authentication(user_to_login)
     redirect = _complete_webauthn_login_attempt(user_to_login, webauthn_credential_used_for_login.id)
 
-    return cbor.encode({"redirect_url": redirect.location}), 200
+    return cbor.encode(to_raw_cbor_encodable({"redirect_url": redirect.location})), 200
 
 
 def _verify_webauthn_authentication(user):
