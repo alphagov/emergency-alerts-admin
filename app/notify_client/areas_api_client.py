@@ -18,9 +18,9 @@ class AreasAPIClient(AdminAPIClient):
     def get_all_areas(self):
         pass
 
-    def get_areas_by_ids(self, area_ids):
+    def get_areas_by_ids(self, area_ids, message_id, service_id, message_type):
         data = {"area_ids": area_ids}
-        return self.post(url="/areas/get-areas", data=data)["data"]
+        return self.post(url=f"/areas/{service_id}/{message_id}/{message_type}/get-areas", data=data)["data"]
 
     def get_area(self, id):
         return self.get(url=f"/areas/{id}")["data"]

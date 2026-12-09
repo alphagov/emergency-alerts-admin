@@ -105,11 +105,11 @@ class Areas(ModelList):
     model = Area
     client_method = areas_api_client.get_all_areas
 
-    def get(self, area_ids, area_names):
+    def get(self, area_ids, message_type, message_id, service_id):
         """
         Return a list of Area objects for the given IDs/names.
         """
-        raw_areas = areas_api_client.get_areas_by_ids(area_ids)
+        raw_areas = areas_api_client.get_areas_by_ids(area_ids, message_id, service_id, message_type)
         return [Area(area_data) for area_data in raw_areas]
 
 

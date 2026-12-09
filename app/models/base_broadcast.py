@@ -33,7 +33,11 @@ class BaseBroadcast(JSONModel):
         areas_name_lookup = dict(zip(area_ids, area_names))
 
         try:
-            areas = Areas().get(area_ids, area_names)
+            if type(self).__name__ == "BroadcastMessage":
+                message_type = "broadcast"
+            else:
+                message_type = "templates"
+            areas = Areas().get(area_ids, message_type, message_id=self.id, service_id=self.service_id)
             # Restore customised area names if present
             for area in areas:
                 if area.id in areas_name_lookup:
