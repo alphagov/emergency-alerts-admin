@@ -521,15 +521,11 @@ def broadcast(service_id, template_id):
     broadcast_message = None
     if template.reference and template.content:
         if template.areas:
-            # As Template area already exists, created broadcast_message using this
-            # and reference and content if they have been set also
-            broadcast_message = BroadcastMessage.create_from_area(
-                service_id=service_id,
-                template_id=template_id,
-                area_ids=template.area_ids,
-                content=template.content,
-                reference=template.reference,
+            # create message then add areas from template
+            broadcast_message = BroadcastMessage.create_from_content(
+                service_id=service_id, content=template.content, reference=template.reference, template_id=template_id
             )
+            broadcast_message = broadcast_message.add_areas_from_template(broadcast_message.id, service_id, template_id)
         else:
             # Only reference and content have been set for Template,
             # so can only use these to create broadcast_message
