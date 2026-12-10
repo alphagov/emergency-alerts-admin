@@ -3,7 +3,6 @@ from flask_login import current_user
 
 from app import current_service
 from app.models.base_broadcast import BaseBroadcast
-from app.notify_client.areas_api_client import areas_api_client
 from app.notify_client.template_api_client import template_api_client
 
 
@@ -39,17 +38,6 @@ class Template(BaseBroadcast):
                 content=content,
                 template_folder_id=template_folder_id,
                 areas=areas or [],
-            )
-        )
-
-    @classmethod
-    def create_from_area(cls, service_id, template_folder_id=None, area_ids=None):
-        areas_dict = areas_api_client.get_area_dict(area_ids)
-        return cls(
-            template_api_client.create_template(
-                service_id=service_id,
-                template_folder_id=template_folder_id,
-                areas=areas_dict,
             )
         )
 

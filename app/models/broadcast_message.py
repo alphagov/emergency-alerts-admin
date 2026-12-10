@@ -6,7 +6,6 @@ from flask_login import current_user
 
 from app.models import ModelList
 from app.models.base_broadcast import BaseBroadcast
-from app.notify_client.areas_api_client import areas_api_client
 from app.notify_client.broadcast_message_api_client import broadcast_message_api_client
 
 
@@ -64,26 +63,13 @@ class BroadcastMessage(BaseBroadcast):
         return self.updated_at < other.updated_at
 
     @classmethod
-    def create_from_content(cls, *, service_id, content, reference):
-        return cls(
-            broadcast_message_api_client.create_broadcast_message(
-                service_id=service_id,
-                template_id=None,
-                content=content,
-                reference=reference,
-            )
-        )
-
-    @classmethod
-    def create_from_area(cls, service_id, area_ids, template_id=None, content="", reference=""):
-        areas_dict = areas_api_client.get_area_dict(area_ids)
+    def create_from_content(cls, *, service_id, content, reference, template_id=None):
         return cls(
             broadcast_message_api_client.create_broadcast_message(
                 service_id=service_id,
                 template_id=template_id,
                 content=content,
                 reference=reference,
-                areas=areas_dict,
             )
         )
 
