@@ -162,6 +162,10 @@ class BaseBroadcast(JSONModel):
         )
 
     @classmethod
+    def add_areas_from_template(cls, id, service_id, template_id):
+        return cls(areas_api_client.add_areas_from_template(id, service_id, template_id))
+
+    @classmethod
     def remove_area(cls, message_id, service_id, area_id, message_type):
         return cls(areas_api_client.remove_area(message_id, service_id, area_id, message_type))
 
