@@ -33,15 +33,14 @@ class AreasAPIClient(AdminAPIClient):
         data = {"geographic_ids": names, "library_type": library_type}
         return self.post(url="/areas/get-areas-by-geographic-ids-and-type", data=data)["data"]
 
-    def get_area_dict(self, area_ids):
-        data = {"area_ids": area_ids}
-        return self.post(url="/areas/get-area-dict", data=data)
-
     def add_areas(self, message_id, service_id, area_ids, message_type="broadcast", version_id=None):
         data = {"area_ids": area_ids}
         if version_id:
             data["version_id"] = version_id
         return self.post(url=f"/areas/{service_id}/{message_id}/{message_type}/add-areas", data=data)
+
+    def add_areas_from_template(self, message_id, service_id, template_id):
+        return self.post(url=f"/areas/{service_id}/{message_id}/{template_id}/add-areas-from-template", data=None)
 
     def get_custom_area_centroid(self, area_id, library_type):
         data = {
