@@ -191,12 +191,11 @@ def choose_area(
     areas = library.get_areas()
     form = BroadcastAreaForm.from_library(areas)
     if form.validate_on_submit():
-        if message:
-            message.add_areas(message.id, message.service_id, [*form.areas.data], message_type, library.version_id)
-        else:
-            message = Message.create_from_area(
-                service_id=service_id, area_ids=[*form.areas.data], template_folder_id=template_folder_id
+        if not message:
+            message = Message.create(
+                service_id=service_id, template_folder_id=template_folder_id, reference="", content=""
             )
+        message.add_areas(message.id, message.service_id, [*form.areas.data], message_type, library.version_id)
         return redirect(
             url_for(
                 ".preview_areas",
@@ -389,12 +388,21 @@ def search_postcodes(service_id, message_type, message_id=None):
                         message_type=message_type,
                     )
                 elif Message is Template:
-                    message = Message.create_from_area(service_id, template_folder_id=template_folder_id, area_ids=[id])
+                    message = Message.create(
+                        service_id=service_id, template_folder_id=template_folder_id, reference="", content=""
+                    )
+                    message = message.add_postcode_area(
+                        message.id,
+                        message.service_id,
+                        postcode=postcode,
+                        radius=float(form.data["radius"]),
+                        message_type=message_type,
+                    )
                 return redirect(
                     url_for(
                         ".preview_areas",
                         service_id=service_id,
-                        message_id=message_id,
+                        message_id=message.id,
                         message_type=message_type,
                     )
                 )
@@ -502,16 +510,23 @@ def search_coordinates(service_id, coordinate_type, message_type, message_id=Non
                 )
             elif Message is Template:
                 # No existing template: create a new template
-                message = Message.create_from_area(
-                    service_id=service_id,
-                    template_folder_id=template_folder_id,
-                    area_ids=[id],
+                message = Message.create(
+                    service_id=service_id, template_folder_id=template_folder_id, reference="", content=""
+                )
+                message = message.add_coordinate_area(
+                    message.id,
+                    service_id=message.service_id,
+                    first_coordinate=first_coordinate,
+                    second_coordinate=second_coordinate,
+                    radius=float(form.data["radius"]),
+                    coordinate_type=coordinate_type,
+                    message_type=message_type,
                 )
             return redirect(
                 url_for(
                     ".preview_areas",
                     service_id=service_id,
-                    message_id=message_id,
+                    message_id=message.id,
                     message_type=message_type,
                 )
             )
@@ -608,19 +623,18 @@ def search_flood_warning_areas(service_id, message_type, message_id=None):
 
     if form.validate_on_submit():
         area_id = form.flood_warning_area.data
-        if message:
-            try:
-                area_ids = areas_api_client.get_areas_by_geographic_ids_and_type([area_id], "flood_warning_areas")
-                message = message.add_areas(message.id, message.service_id, area_ids, message_type, library.version_id)
-            except Exception as e:
-                form.flood_warning_area.errors.append(e.message)
-                return render_search_flood_warning_areas_page()
-        else:
-            message = Message.create_from_area(
-                service_id=service_id,
-                area_ids=[area_id],
-                template_folder_id=template_folder_id,
+
+        if not message:
+            message = Message.create(
+                service_id=service_id, template_folder_id=template_folder_id, reference="", content=""
             )
+
+        try:
+            area_ids = areas_api_client.get_areas_by_geographic_ids_and_type([area_id], "flood_warning_areas")
+            message = message.add_areas(message.id, message.service_id, area_ids, message_type, library.version_id)
+        except Exception as e:
+            form.flood_warning_area.errors.append(e.message)
+            return render_search_flood_warning_areas_page()
         form.flood_warning_area.data = ""  # clear the form field on page after area added
 
     return render_search_flood_warning_areas_page()
@@ -647,45 +661,45 @@ def search_flood_warning_areas_as_a_list(service_id, message_type, message_id=No
 
     if form.validate_on_submit():
         ids = split_text_by_comma_and_newline(form.areas.data)
-        if message:
-            try:
-                area_ids = areas_api_client.get_areas_by_geographic_ids_and_type(ids, "flood_warning_areas")
-                message.add_areas(message.id, message.service_id, [*area_ids], message_type, library.version_id)
-            except Exception as e:
-                if e.message.startswith("duplicate_"):
-                    form.form_errors = ["All Flood Warning TA codes must be unique"]
-                    dup_area = e.message.replace("duplicate_", "")
-                    form.areas.errors.append(
-                        f"Flood Warning TA code '{dup_area}' currently appears in the list more than once"
-                    )
-                elif e.message == "missing_data":
-                    form.form_errors = ["Enter at least 1 Flood Warning TA code"]
-                    form.areas.errors.append("This field is required")
-                elif e.message == "exceeds_limit":
-                    form.form_errors = ["Maximum of 25 TA codes in an emergency alert"]
-                    form.areas.errors.append("Maximum of 25 TA codes in an emergency alert")
-                else:
-                    form.form_errors = ["Flood Warning TA code not found"]
-                    form.areas.errors.append(f"Flood Warning TA code {e.message}")
+        if not message:
+            message = Message.create(
+                service_id=service_id, template_folder_id=template_folder_id, reference="", content=""
+            )
 
-                return render_template(
-                    "views/broadcast/search-flood-warnings-list.html",
-                    broadcast_message=message,
-                    page_title="Enter Flood Warning Target Areas (TA) as a list",
-                    back_link=url_for(
-                        ".search_flood_warning_areas",
-                        service_id=service_id,
-                        message_id=message_id,
-                        message_type=message_type,
-                    ),
-                    template_folder_id=template_folder_id,
-                    message=message,
-                    message_type=message_type,
-                    form=form,
+        try:
+            area_ids = areas_api_client.get_areas_by_geographic_ids_and_type(ids, "flood_warning_areas")
+            message.add_areas(message.id, message.service_id, [*area_ids], message_type, library.version_id)
+        except Exception as e:
+            if e.message.startswith("duplicate_"):
+                form.form_errors = ["All Flood Warning TA codes must be unique"]
+                dup_area = e.message.replace("duplicate_", "")
+                form.areas.errors.append(
+                    f"Flood Warning TA code '{dup_area}' currently appears in the list more than once"
                 )
-        else:
-            message = Message.create_from_area(
-                service_id=service_id, area_ids=[*ids], template_folder_id=template_folder_id
+            elif e.message == "missing_data":
+                form.form_errors = ["Enter at least 1 Flood Warning TA code"]
+                form.areas.errors.append("This field is required")
+            elif e.message == "exceeds_limit":
+                form.form_errors = ["Maximum of 25 TA codes in an emergency alert"]
+                form.areas.errors.append("Maximum of 25 TA codes in an emergency alert")
+            else:
+                form.form_errors = ["Flood Warning TA code not found"]
+                form.areas.errors.append(f"Flood Warning TA code {e.message}")
+
+            return render_template(
+                "views/broadcast/search-flood-warnings-list.html",
+                broadcast_message=message,
+                page_title="Enter Flood Warning Target Areas (TA) as a list",
+                back_link=url_for(
+                    ".search_flood_warning_areas",
+                    service_id=service_id,
+                    message_id=message_id,
+                    message_type=message_type,
+                ),
+                template_folder_id=template_folder_id,
+                message=message,
+                message_type=message_type,
+                form=form,
             )
         return redirect(
             url_for(
@@ -765,14 +779,13 @@ def search_local_authority_areas_as_a_list(service_id, message_type, message_id=
                 form=form,
             )
 
-        if message:
-            message.add_areas(
-                message.id, message.service_id, [*area_ids], message_type, "local_authorities"
-            )  # because LAs is artificial geography type
-        else:
-            message = Message.create_from_area(
-                service_id=service_id, area_ids=[*area_ids], template_folder_id=template_folder_id
+        if not message:
+            message = Message.create(
+                service_id=service_id, template_folder_id=template_folder_id, reference="", content=""
             )
+        message.add_areas(
+            message.id, message.service_id, [*area_ids], message_type, "local_authorities"
+        )  # because LAs is artificial geography type
         return redirect(
             url_for(
                 ".preview_areas",
