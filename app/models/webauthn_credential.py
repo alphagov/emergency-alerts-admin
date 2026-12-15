@@ -5,7 +5,9 @@ from fido2.cose import UnsupportedKey
 from fido2.webauthn import (
     AttestationObject,
     AttestedCredentialData,
+    AuthenticatorAttestationResponse,
     CollectedClientData,
+    RegistrationResponse,
 )
 from flask import current_app
 
@@ -35,10 +37,25 @@ class WebAuthnCredential(JSONModel):
         server = current_app.webauthn_server
 
         try:
+            attestation_object = AttestationObject(response["attestationObject"])
+            credential_data = attestation_object.auth_data.credential_data
+            if credential_data is None:
+                raise ValueError("Missing credential data in registration response.")
+
+            raw_id = credential_data.credential_id
+            if response.get("rawId", raw_id) != raw_id:
+                raise ValueError("Credential ID does not match attestation data.")
+
+            registration_response = RegistrationResponse(
+                raw_id=raw_id,
+                response=AuthenticatorAttestationResponse(
+                    client_data=CollectedClientData(response["clientDataJSON"]),
+                    attestation_object=attestation_object,
+                ),
+            )
             auth_data = server.register_complete(
                 state,
-                CollectedClientData(response["clientDataJSON"]),
-                AttestationObject(response["attestationObject"]),
+                registration_response,
             )
         except ValueError as e:
             raise RegistrationError(e)
@@ -53,7 +70,7 @@ class WebAuthnCredential(JSONModel):
                     cbor.encode(auth_data.credential_data),
                 ).decode("utf-8"),
                 "registration_response": base64.b64encode(
-                    cbor.encode(response),
+                    cbor.encode({**response, "rawId": raw_id}),
                 ).decode("utf-8"),
             }
         )

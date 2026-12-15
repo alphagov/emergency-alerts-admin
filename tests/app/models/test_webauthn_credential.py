@@ -3,7 +3,7 @@ import base64
 import pytest
 from fido2 import cbor
 from fido2.cose import ES256
-from fido2.webauthn import Aaguid
+from fido2.webauthn import Aaguid, AttestationObject
 
 from app.models.webauthn_credential import RegistrationError, WebAuthnCredential
 
@@ -22,11 +22,17 @@ UNSUPPORTED_ATTESTATION_OBJECT = base64.b64decode(
 )
 
 
-def test_from_registration_verifies_response(webauthn_dev_server):
-    registration_response = {
+def _registration_response(attestation_object=ATTESTATION_OBJECT):
+    credential_data = AttestationObject(attestation_object).auth_data.credential_data
+    return {
+        "rawId": credential_data.credential_id,
         "clientDataJSON": CLIENT_DATA_JSON,
-        "attestationObject": ATTESTATION_OBJECT,
+        "attestationObject": attestation_object,
     }
+
+
+def test_from_registration_verifies_response(webauthn_dev_server):
+    registration_response = _registration_response()
 
     credential = WebAuthnCredential.from_registration(SESSION_STATE, registration_response)
     assert credential.name == "Unnamed key"
@@ -39,11 +45,28 @@ def test_from_registration_verifies_response(webauthn_dev_server):
     assert credential_data.public_key[3] == ES256.ALGORITHM
 
 
+def test_from_registration_uses_attested_credential_id_when_raw_id_is_missing(webauthn_dev_server):
+    registration_response = _registration_response()
+    registration_response.pop("rawId")
+
+    credential = WebAuthnCredential.from_registration(SESSION_STATE, registration_response)
+
+    expected_credential_id = AttestationObject(ATTESTATION_OBJECT).auth_data.credential_data.credential_id
+    assert credential.to_credential_data().credential_id == expected_credential_id
+    stored_response = cbor.decode(base64.b64decode(credential.registration_response))
+    assert stored_response["rawId"] == expected_credential_id
+
+
+def test_from_registration_rejects_raw_id_mismatch(webauthn_dev_server):
+    registration_response = _registration_response()
+    registration_response["rawId"] = b"unexpected"
+
+    with pytest.raises(RegistrationError, match="Credential ID does not match attestation data"):
+        WebAuthnCredential.from_registration(SESSION_STATE, registration_response)
+
+
 def test_from_registration_encodes_as_unicode(webauthn_dev_server):
-    registration_response = {
-        "clientDataJSON": CLIENT_DATA_JSON,
-        "attestationObject": ATTESTATION_OBJECT,
-    }
+    registration_response = _registration_response()
 
     credential = WebAuthnCredential.from_registration(SESSION_STATE, registration_response)
 
@@ -54,10 +77,7 @@ def test_from_registration_encodes_as_unicode(webauthn_dev_server):
 
 
 def test_from_registration_handles_library_errors():
-    registration_response = {
-        "clientDataJSON": CLIENT_DATA_JSON,
-        "attestationObject": ATTESTATION_OBJECT,
-    }
+    registration_response = _registration_response()
 
     with pytest.raises(RegistrationError) as exc_info:
         WebAuthnCredential.from_registration(SESSION_STATE, registration_response)
@@ -65,13 +85,10 @@ def test_from_registration_handles_library_errors():
     assert "Invalid origin" in str(exc_info.value)
 
 
-def test_from_registration_handles_unsupported_keys(webauthn_dev_server):
-    registration_response = {
-        "clientDataJSON": CLIENT_DATA_JSON,
-        "attestationObject": UNSUPPORTED_ATTESTATION_OBJECT,
-    }
+def test_from_registration_rejects_unoffered_algorithms(webauthn_dev_server):
+    registration_response = _registration_response(UNSUPPORTED_ATTESTATION_OBJECT)
 
     with pytest.raises(RegistrationError) as exc_info:
         WebAuthnCredential.from_registration(SESSION_STATE, registration_response)
 
-    assert "Encryption algorithm not supported" in str(exc_info.value)
+    assert "Credential algorithm was not offered for registration" in str(exc_info.value)
