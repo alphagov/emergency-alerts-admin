@@ -2947,9 +2947,7 @@ def test_add_broadcast_area(
         library_slug="countries",
         _data={"areas": ["E92000001", "W92000004"]},
     )
-    mock_add_areas.assert_called_once_with(
-        fake_uuid, SERVICE_ONE_ID, ["E92000001", "W92000004"], "broadcast", "countries"
-    )
+    mock_add_areas.assert_called_once_with(fake_uuid, SERVICE_ONE_ID, ["E92000001", "W92000004"], "broadcast")
 
 
 def test_add_flood_warning_area(
@@ -3048,7 +3046,7 @@ def test_add_flood_warning_area(
     ]
 
     assert mock_get_broadcast_message.call_count == 2
-    mock_add_areas.assert_called_once_with(fake_uuid, SERVICE_ONE_ID, ["011FWCN2M"], "broadcast", "flood_warning_areas")
+    mock_add_areas.assert_called_once_with(fake_uuid, SERVICE_ONE_ID, ["011FWCN2M"], "broadcast")
 
 
 @pytest.mark.parametrize(
@@ -3271,7 +3269,7 @@ def test_add_local_authority_areas_in_bulk_with_newline_delimiter(
     ]
 
     assert mock_get_broadcast_message.call_count == 3
-    mock_add_areas.assert_called_once_with(fake_uuid, SERVICE_ONE_ID, areas, "broadcast", "local_authorities")
+    mock_add_areas.assert_called_once_with(fake_uuid, SERVICE_ONE_ID, areas, "broadcast")
 
 
 def test_remove_flood_warning_area(
@@ -3638,6 +3636,9 @@ def test_create_postcode_area(
     post_data,
     update_broadcast_data,
     mock_get_count_of_phones,
+    mock_get_areas_by_geographic_ids_and_type,
+    mock_get_custom_area_centroid,
+    mock_create_custom_area,
 ):
     service_one["permissions"] += ["broadcast"]
     mock_get_broadcast_message = mocker.patch(
@@ -3674,6 +3675,9 @@ def test_create_postcode_area(
     assert postcode_value == post_data["postcode"]
     assert radius_value == post_data["radius"]
     assert mock_get_broadcast_message.call_count == 1
+    mock_get_areas_by_geographic_ids_and_type.assert_called_once_with(["BD1 1EE"], "postcodes")
+    mock_get_custom_area_centroid.assert_called_once_with("123e4567-e89b-12d3-a456-426614174000")
+    mock_create_custom_area.assert_called_once_with("123e4567-e89b-12d3-a456-426614174000", float(post_data["radius"]))
 
 
 @pytest.mark.parametrize(
@@ -3717,6 +3721,7 @@ def test_add_postcode_area_to_broadcast(
     mock_create_custom_area,
     mock_add_custom_area,
     mock_get_custom_area_centroid,
+    mock_get_areas_by_geographic_ids_and_type,
     mock_get_areas_by_ids,
     mock_get_latest_edit_reason,
     mock_get_broadcast_returned_for_edit_reasons,
@@ -3762,10 +3767,9 @@ def test_add_postcode_area_to_broadcast(
     mock_add_custom_area.assert_called_once_with(
         fake_uuid,
         SERVICE_ONE_ID,
-        post_data["postcode"],
+        "123e4567-e89b-12d3-a456-426614174000",
         float(post_data["radius"]),
         "broadcast",
-        "postcodes",
     )
 
 
@@ -4251,7 +4255,6 @@ def test_add_broadcast_sub_area_district_view(
         SERVICE_ONE_ID,
         expected_area_ids,
         "broadcast",
-        None,
     )
 
 
@@ -4295,7 +4298,7 @@ def test_add_broadcast_sub_area_county_view(
         _data={"select_all": "y"},
     )
 
-    mock_add_areas.assert_called_once_with(fake_uuid, SERVICE_ONE_ID, ["E10000016"], "broadcast", None)
+    mock_add_areas.assert_called_once_with(fake_uuid, SERVICE_ONE_ID, ["E10000016"], "broadcast")
 
 
 def test_remove_area_page(

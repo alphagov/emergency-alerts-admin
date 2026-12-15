@@ -2847,6 +2847,14 @@ def mock_get_areas_by_names(mocker):
 
 
 @pytest.fixture(scope="function")
+def mock_get_areas_by_geographic_ids_and_type(mocker):
+    return mocker.patch(
+        "app.areas_api_client.get_areas_by_geographic_ids_and_type",
+        return_value=["123e4567-e89b-12d3-a456-426614174000"],
+    )
+
+
+@pytest.fixture(scope="function")
 def mock_add_areas(mocker):
     return mocker.patch("app.areas_api_client.add_areas", return_value="")
 
@@ -2865,7 +2873,7 @@ def mock_create_custom_area(mocker):
         "app.areas_api_client.create_custom_area",
         return_value={
             "circle": ("POLYGON ((-1.75 53.79, " "-1.74 53.79, " "-1.74 53.80, " "-1.75 53.80, " "-1.75 53.79))"),
-            "id": "3km around the postcode BD1 1EE in Bradford",
+            "id": "123e4567-e89b-12d3-a456-426614174000",
         },
     )
 

@@ -41,7 +41,7 @@ def test_add_postcode_area_to_template(mocker, fake_uuid):
     template.add_postcode_area(
         template.id,
         template.service_id,
-        postcode="BD1 1EE",
+        area_id="123e4567-e89b-12d3-a456-426614174000",
         radius=2.0,
         message_type="templates",
     )
@@ -49,10 +49,9 @@ def test_add_postcode_area_to_template(mocker, fake_uuid):
     mock_add_custom_area.assert_called_once_with(
         fake_uuid,
         SERVICE_ONE_ID,
-        "BD1 1EE",
+        "123e4567-e89b-12d3-a456-426614174000",
         2.0,
         "templates",
-        "postcodes",
     )
 
 
