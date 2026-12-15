@@ -17,7 +17,7 @@
 
   {{ page_header(page_title)}}
 
-  {% if geography_type in ['counties_and_unitary_authorities', 'local_authority_districts'] %}
+  {% if geography_type in ['local_authorities', 'counties_and_unitary_authorities', 'local_authority_districts'] %}
     {% if render_checkboxes %}
       {% set label = 'Or filter by electoral ward' %}
     {% else %}

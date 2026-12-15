@@ -286,7 +286,9 @@ def choose_sub_area(service_id, message_type, library_slug, area_slug, message_i
         county=area,
         back_link=back_link,
         message_type=message_type,
-        render_checkboxes=any(child.is_selectable for child in sub_areas),
+        render_checkboxes=(
+            any(child.is_selectable for child in sub_areas) and not any(child.has_children for child in sub_areas)
+        ),
         areas=sub_areas,
         parent_area=area,
         geography_type=area.geography_type,

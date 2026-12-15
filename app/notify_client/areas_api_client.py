@@ -12,6 +12,9 @@ class AreasAPIClient(AdminAPIClient):
     def get_areas_for_library(self, version_id):
         return self.get(url=f"/areas/geography-types/{version_id}/areas")["data"]
 
+    def get_areas_with_children(self, version_id):
+        return self.get(url=f"/areas/geography-types/{version_id}/areas-with-children")["data"]
+
     def get_areas_for_parent(self, version_id, parent_id):
         return self.get(url=f"/areas/geography-types/{version_id}/{parent_id}/areas")["data"]
 

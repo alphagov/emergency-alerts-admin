@@ -23,6 +23,7 @@ class Area:
         self.parent = data.get("parent_geography_id")
         self.geography_type = data.get("geography_type_name")
         self.geometry_wkt = data.get("geometry_wkt")
+        self.has_children = bool(data.get("has_children"))
 
         # Not returned from API but created with `from_wkt` method and used
         # for rendering areas on custom area pages
@@ -142,7 +143,10 @@ class BroadcastAreaLibrary(SerialisedModelCollection):
         """
         Returns list of Area objects for library's areas
         """
-        raw_areas = areas_api_client.get_areas_for_library(self.version_id)
+        if self.route == "local_authorities":
+            raw_areas = areas_api_client.get_areas_with_children(self.version_id)
+        else:
+            raw_areas = areas_api_client.get_areas_for_library(self.version_id)
         return [Area(area_data) for area_data in raw_areas]
 
 
