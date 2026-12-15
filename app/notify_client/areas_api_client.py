@@ -36,28 +36,23 @@ class AreasAPIClient(AdminAPIClient):
         data = {"geographic_ids": names, "library_type": library_type}
         return self.post(url="/areas/get-areas-by-geographic-ids-and-type", data=data)["data"]
 
-    def add_areas(self, message_id, service_id, area_ids, message_type="broadcast", version_id=None):
+    def add_areas(self, message_id, service_id, area_ids, message_type="broadcast"):
         data = {"area_ids": area_ids}
-        if version_id:
-            data["version_id"] = version_id
         return self.post(url=f"/areas/{service_id}/{message_id}/{message_type}/add-areas", data=data)
 
     def add_areas_from_template(self, message_id, service_id, template_id):
         return self.post(url=f"/areas/{service_id}/{message_id}/{template_id}/add-areas-from-template", data=None)
 
-    def get_custom_area_centroid(self, area_id, library_type):
-        data = {
-            "area_id": area_id,
-            "library_type": library_type,
-        }
+    def get_custom_area_centroid(self, area_id):
+        data = {"area_id": area_id}
         return self.post(url="/areas/get-centroid", data=data)["data"]
 
-    def create_custom_area(self, area_id, library_type, radius):
-        data = {"area_id": area_id, "library_type": library_type, "radius": radius}
+    def create_custom_area(self, area_id, radius):
+        data = {"area_id": area_id, "radius": radius}
         return self.post(url="/areas/custom-area", data=data)
 
-    def add_custom_area(self, message_id, service_id, area_id, radius, message_type, library_type):
-        data = {"library_type": library_type, "area_id": area_id, "radius": radius}
+    def add_custom_area(self, message_id, service_id, area_id, radius, message_type):
+        data = {"area_id": area_id, "radius": radius}
         return self.post(url=f"/areas/{service_id}/{message_id}/{message_type}/add-custom-area", data=data)
 
     def get_coordinate_centroid(self, first_coordinate, second_coordinate, coordinate_type):

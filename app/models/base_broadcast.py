@@ -143,13 +143,12 @@ class BaseBroadcast(JSONModel):
         return all(Polygon(coordinates).is_valid for coordinates in raw_polygons)
 
     @classmethod
-    def add_areas(cls, id, service_id, new_area_ids, message_type="broadcast", version_id=None):
-        return cls(areas_api_client.add_areas(id, service_id, new_area_ids, message_type, version_id))
+    def add_areas(cls, id, service_id, new_area_ids, message_type="broadcast"):
+        return cls(areas_api_client.add_areas(id, service_id, new_area_ids, message_type))
 
     @classmethod
-    def add_postcode_area(cls, id, service_id, postcode, radius, message_type):
-        library_type = "postcodes"
-        return cls(areas_api_client.add_custom_area(id, service_id, postcode, radius, message_type, library_type))
+    def add_postcode_area(cls, id, service_id, area_id, radius, message_type):
+        return cls(areas_api_client.add_custom_area(id, service_id, area_id, radius, message_type))
 
     @classmethod
     def add_coordinate_area(

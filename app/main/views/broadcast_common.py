@@ -195,7 +195,7 @@ def choose_area(
             message = Message.create(
                 service_id=service_id, template_folder_id=template_folder_id, reference="", content=""
             )
-        message.add_areas(message.id, message.service_id, [*form.areas.data], message_type, library.version_id)
+        message.add_areas(message.id, message.service_id, [*form.areas.data], message_type)
         return redirect(
             url_for(
                 ".preview_areas",
@@ -259,12 +259,12 @@ def choose_sub_area(service_id, message_type, library_slug, area_slug, message_i
     )
     if form.validate_on_submit():
         if message:
-            message.add_areas(message.id, message.service_id, [*form.selected_areas], message_type, area.version_id)
+            message.add_areas(message.id, message.service_id, [*form.selected_areas], message_type)
         else:
             message = Message.create(
                 service_id=service_id, template_folder_id=template_folder_id, reference="", content=""
             )
-            message.add_areas(message.id, message.service_id, [*form.selected_areas], message_type, area.version_id)
+            message.add_areas(message.id, message.service_id, [*form.selected_areas], message_type)
         return redirect(
             url_for(
                 ".preview_areas",
@@ -359,7 +359,7 @@ def search_postcodes(service_id, message_type, message_id=None):
         an error is appended to the postcode field.
         """
         postcode = create_postcode_db_id(form)
-        centroid, circle_wkt, id = create_postcode_area_polygon(form, postcode)
+        centroid, circle_wkt, area_id = create_postcode_area_polygon(form, postcode)
         form.pre_validate(form)
     elif postcode_and_radius_entered(request, form):
         """
@@ -367,7 +367,7 @@ def search_postcodes(service_id, message_type, message_id=None):
         custom polygon is created using radius and centroid.
         """
         postcode = create_postcode_db_id(form)
-        centroid, circle_wkt, id = create_postcode_area_polygon(form, postcode)
+        centroid, circle_wkt, area_id = create_postcode_area_polygon(form, postcode)
         form.pre_validate(form)
         if form.validate_on_submit():
             """
@@ -385,7 +385,7 @@ def search_postcodes(service_id, message_type, message_id=None):
                     message = message.add_postcode_area(
                         message.id,
                         message.service_id,
-                        postcode=postcode,
+                        area_id=area_id,
                         radius=float(form.data["radius"]),
                         message_type=message_type,
                     )
@@ -396,7 +396,7 @@ def search_postcodes(service_id, message_type, message_id=None):
                     message = message.add_postcode_area(
                         message.id,
                         message.service_id,
-                        postcode=postcode,
+                        area_id=area_id,
                         radius=float(form.data["radius"]),
                         message_type=message_type,
                     )
@@ -560,7 +560,6 @@ def search_flood_warning_areas(service_id, message_type, message_id=None):
     template_folder_id = request.args.get("template_folder_id")
     Message = get_message_type(message_type)
     message = Message.from_id_or_403(message_id, service_id=service_id) if message_id else None
-    library = BroadcastMessage.libraries.get("flood_warning_areas")
     form = FloodWarningForm()
 
     def get_back_link_url():
@@ -633,7 +632,7 @@ def search_flood_warning_areas(service_id, message_type, message_id=None):
 
         try:
             area_ids = areas_api_client.get_areas_by_geographic_ids_and_type([area_id], "flood_warning_areas")
-            message = message.add_areas(message.id, message.service_id, area_ids, message_type, library.version_id)
+            message = message.add_areas(message.id, message.service_id, area_ids, message_type)
         except Exception as e:
             form.flood_warning_area.errors.append(e.message)
             return render_search_flood_warning_areas_page()
@@ -656,9 +655,6 @@ def search_flood_warning_areas_as_a_list(service_id, message_type, message_id=No
     template_folder_id = request.args.get("template_folder_id")
     Message = get_message_type(message_type)
     message = Message.from_id_or_403(message_id, service_id=service_id) if message_id else None
-    libraries = BroadcastAreaLibraries()
-    library = libraries.get("flood_warning_areas")
-
     form = FloodWarningBulkAreasForm()
 
     if form.validate_on_submit():
@@ -670,7 +666,7 @@ def search_flood_warning_areas_as_a_list(service_id, message_type, message_id=No
 
         try:
             area_ids = areas_api_client.get_areas_by_geographic_ids_and_type(ids, "flood_warning_areas")
-            message.add_areas(message.id, message.service_id, [*area_ids], message_type, library.version_id)
+            message.add_areas(message.id, message.service_id, [*area_ids], message_type)
         except Exception as e:
             if e.message.startswith("duplicate_"):
                 form.form_errors = ["All Flood Warning TA codes must be unique"]
@@ -785,9 +781,7 @@ def search_local_authority_areas_as_a_list(service_id, message_type, message_id=
             message = Message.create(
                 service_id=service_id, template_folder_id=template_folder_id, reference="", content=""
             )
-        message.add_areas(
-            message.id, message.service_id, [*area_ids], message_type, "local_authorities"
-        )  # because LAs is artificial geography type
+        message.add_areas(message.id, message.service_id, [*area_ids], message_type)
         return redirect(
             url_for(
                 ".preview_areas",
