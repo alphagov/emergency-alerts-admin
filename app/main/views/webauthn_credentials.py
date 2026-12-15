@@ -26,13 +26,13 @@ def webauthn_begin_register():
             "name": current_user.email_address,
             "displayName": current_user.name,
         },
-        credentials=current_user.webauthn_credentials.as_cbor,
+        credentials=current_user.webauthn_credentials.as_attested_credential_data,
         user_verification="discouraged",  # don't ask for PIN
         authenticator_attachment=None,
     )
 
     session["webauthn_registration_state"] = state
-    return _encode_webauthn_options(registration_data)
+    return _encode_webauthn_options_as_cbor(registration_data)
 
 
 @main.route("/webauthn/register", methods=["POST"])
@@ -73,11 +73,11 @@ def webauthn_begin_authentication():
         abort(403)
 
     authentication_data, state = current_app.webauthn_server.authenticate_begin(
-        credentials=user_to_login.webauthn_credentials.as_cbor,
+        credentials=user_to_login.webauthn_credentials.as_attested_credential_data,
         user_verification="discouraged",  # don't ask for PIN
     )
     session["webauthn_authentication_state"] = state
-    return _encode_webauthn_options(authentication_data)
+    return _encode_webauthn_options_as_cbor(authentication_data)
 
 
 @main.route("/webauthn/authenticate", methods=["POST"])
@@ -120,7 +120,7 @@ def _verify_webauthn_authentication(user):
         )
         attested_credential_data = current_app.webauthn_server.authenticate_complete(
             state=state,
-            credentials=user.webauthn_credentials.as_cbor,
+            credentials=user.webauthn_credentials.as_attested_credential_data,
             response=authentication_response,
         )
 
@@ -129,7 +129,7 @@ def _verify_webauthn_authentication(user):
         webauthn_credential_used_for_login = next(
             webauthn_credential
             for webauthn_credential in user.webauthn_credentials
-            if webauthn_credential.to_credential_data() == attested_credential_data
+            if webauthn_credential.to_attested_credential_data() == attested_credential_data
         )
         return webauthn_credential_used_for_login
 
@@ -145,7 +145,12 @@ def _verify_webauthn_authentication(user):
         abort(403)
 
 
-def _encode_webauthn_options(options):
+def _encode_webauthn_options_as_cbor(options):
+    """
+    Encode fido2's JSON-mapped options as CBOR.
+    We ensure binary WebAuthn fields are bytes by decoding them from their web-safe base64 representation
+    that the JSON-mapped models automatically convert them to. The browser expects consistent CBOR/binary.
+    """
     options = dict(options)
     public_key = options["publicKey"]
     public_key["challenge"] = websafe_decode(public_key["challenge"])

@@ -23,8 +23,8 @@ class WebAuthnCredential(JSONModel):
     ALLOWED_PROPERTIES = {
         "id",
         "name",
-        "credential_data",  # contains public key and credential ID for auth
-        "registration_response",  # sent to API for later auditing (not used)
+        "credential_data",  # base64-encoded CBOR AttestedCredentialData (AAGUID, credential ID, and COSE public key)
+        "registration_response",  # base64-encoded CBOR registration response, retained for API auditing
         "created_at",
         "updated_at",
         "logged_in_at",
@@ -79,7 +79,8 @@ class WebAuthnCredential(JSONModel):
     def create(cls, credential):
         return cls(credential)
 
-    def to_credential_data(self):
+    def to_attested_credential_data(self):
+        """Decode the stored base64 CBOR into an AttestedCredentialData object."""
         return AttestedCredentialData(cbor.decode(base64.b64decode(self.credential_data.encode())))
 
     def serialize(self):
@@ -95,8 +96,9 @@ class WebAuthnCredentials(ModelList):
     client_method = user_api_client.get_webauthn_credentials_for_user
 
     @property
-    def as_cbor(self):
-        return [credential.to_credential_data() for credential in self]
+    def as_attested_credential_data(self) -> list[AttestedCredentialData]:
+        """Return the credentials as AttestedCredentialData objects for fido2."""
+        return [credential.to_attested_credential_data() for credential in self]
 
     def by_id(self, key_id):
         return next((key for key in self if key.id == key_id), None)

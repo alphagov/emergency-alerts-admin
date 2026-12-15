@@ -38,7 +38,7 @@ def test_from_registration_verifies_response(webauthn_dev_server):
     assert credential.name == "Unnamed key"
     assert credential.registration_response == base64.b64encode(cbor.encode(registration_response)).decode("utf-8")
 
-    credential_data = credential.to_credential_data()
+    credential_data = credential.to_attested_credential_data()
     assert type(credential_data.credential_id) is bytes
     assert type(credential_data.aaguid) is Aaguid
     assert isinstance(credential_data.aaguid, bytes)
@@ -52,7 +52,7 @@ def test_from_registration_uses_attested_credential_id_when_raw_id_is_missing(we
     credential = WebAuthnCredential.from_registration(SESSION_STATE, registration_response)
 
     expected_credential_id = AttestationObject(ATTESTATION_OBJECT).auth_data.credential_data.credential_id
-    assert credential.to_credential_data().credential_id == expected_credential_id
+    assert credential.to_attested_credential_data().credential_id == expected_credential_id
     stored_response = cbor.decode(base64.b64decode(credential.registration_response))
     assert stored_response["rawId"] == expected_credential_id
 
