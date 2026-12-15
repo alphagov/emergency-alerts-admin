@@ -69,6 +69,7 @@ describe('Register security key', () => {
       // fake PublicKeyCredential response from WebAuthn API
       // both of the nested properties are Array(Buffer) objects
       return Promise.resolve({
+        rawId: [7, 8, 9],
         response: {
           attestationObject: [1, 2, 3],
           clientDataJSON: [4, 5, 6],
@@ -79,6 +80,7 @@ describe('Register security key', () => {
     jest.spyOn(window, 'fetch').mockImplementationOnce((_url, options) => {
       // subsequent POST of credential data to server
       const decodedData = window.CBOR.decode(options.body)
+      expect(decodedData.rawId).toEqual(new Uint8Array([7, 8, 9]))
       expect(decodedData.clientDataJSON).toEqual(new Uint8Array([4,5,6]))
       expect(decodedData.attestationObject).toEqual(new Uint8Array([1,2,3]))
       expect(options.headers['X-CSRFToken']).toBe()

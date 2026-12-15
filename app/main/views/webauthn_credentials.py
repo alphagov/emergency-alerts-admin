@@ -1,5 +1,6 @@
 from fido2 import cbor
-from fido2.webauthn import AuthenticatorData, CollectedClientData
+from fido2.utils import websafe_decode
+from fido2.webauthn import AuthenticationResponse
 from flask import abort, current_app, redirect, request, session, url_for
 from flask_login import current_user
 
@@ -25,13 +26,13 @@ def webauthn_begin_register():
             "name": current_user.email_address,
             "displayName": current_user.name,
         },
-        credentials=current_user.webauthn_credentials.as_cbor,
+        credentials=current_user.webauthn_credentials.as_attested_credential_data,
         user_verification="discouraged",  # don't ask for PIN
         authenticator_attachment=None,
     )
 
     session["webauthn_registration_state"] = state
-    return cbor.encode(registration_data)
+    return _encode_webauthn_options_as_cbor(registration_data)
 
 
 @main.route("/webauthn/register", methods=["POST"])
@@ -72,11 +73,11 @@ def webauthn_begin_authentication():
         abort(403)
 
     authentication_data, state = current_app.webauthn_server.authenticate_begin(
-        credentials=user_to_login.webauthn_credentials.as_cbor,
+        credentials=user_to_login.webauthn_credentials.as_attested_credential_data,
         user_verification="discouraged",  # don't ask for PIN
     )
     session["webauthn_authentication_state"] = state
-    return cbor.encode(authentication_data)
+    return _encode_webauthn_options_as_cbor(authentication_data)
 
 
 @main.route("/webauthn/authenticate", methods=["POST"])
@@ -107,13 +108,20 @@ def _verify_webauthn_authentication(user):
     request_data = cbor.decode(request.get_data())
 
     try:
+        authentication_response = AuthenticationResponse.from_dict(
+            {
+                "rawId": request_data["credentialId"],
+                "response": {
+                    "clientDataJSON": request_data["clientDataJSON"],
+                    "authenticatorData": request_data["authenticatorData"],
+                    "signature": request_data["signature"],
+                },
+            }
+        )
         attested_credential_data = current_app.webauthn_server.authenticate_complete(
             state=state,
-            credentials=user.webauthn_credentials.as_cbor,
-            credential_id=request_data["credentialId"],
-            client_data=CollectedClientData(request_data["clientDataJSON"]),
-            auth_data=AuthenticatorData(request_data["authenticatorData"]),
-            signature=request_data["signature"],
+            credentials=user.webauthn_credentials.as_attested_credential_data,
+            response=authentication_response,
         )
 
         # find the cred used - Fido2Server returns the attested credential that it matched with the login request,
@@ -121,7 +129,7 @@ def _verify_webauthn_authentication(user):
         webauthn_credential_used_for_login = next(
             webauthn_credential
             for webauthn_credential in user.webauthn_credentials
-            if webauthn_credential.to_credential_data() == attested_credential_data
+            if webauthn_credential.to_attested_credential_data() == attested_credential_data
         )
         return webauthn_credential_used_for_login
 
@@ -135,6 +143,26 @@ def _verify_webauthn_authentication(user):
         current_app.logger.info(f"User {user.id} could not sign in using their webauthn token - {exc}")
         user.complete_webauthn_login_attempt(is_successful=False)
         abort(403)
+
+
+def _encode_webauthn_options_as_cbor(options):
+    """
+    Encode fido2's JSON-mapped options as CBOR.
+    We ensure binary WebAuthn fields are bytes by decoding them from their web-safe base64 representation
+    that the JSON-mapped models automatically convert them to. The browser expects consistent CBOR/binary.
+    """
+    options = dict(options)
+    public_key = options["publicKey"]
+    public_key["challenge"] = websafe_decode(public_key["challenge"])
+
+    if "user" in public_key:
+        public_key["user"]["id"] = websafe_decode(public_key["user"]["id"])
+
+    for descriptor_key in ("allowCredentials", "excludeCredentials"):
+        for descriptor in public_key.get(descriptor_key, []):
+            descriptor["id"] = websafe_decode(descriptor["id"])
+
+    return cbor.encode(options)
 
 
 def _complete_webauthn_login_attempt(user, webauthn_credential_id_used_for_login):

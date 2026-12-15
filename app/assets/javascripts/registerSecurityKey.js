@@ -25,7 +25,7 @@
             })
             .then((credential) => {
               return postWebAuthnCreateResponse(
-                credential.response, component.data('csrfToken')
+                credential, component.data('csrfToken')
               );
             })
             .then((response) => {
@@ -45,11 +45,13 @@
     };
   };
 
-  function postWebAuthnCreateResponse(response, csrf_token) {
+  function postWebAuthnCreateResponse(credential, csrf_token) {
+    const response = credential.response;
     return fetch('/webauthn/register', {
       method: 'POST',
       headers: { 'X-CSRFToken': csrf_token },
       body: window.CBOR.encode({
+        rawId: new Uint8Array(credential.rawId),
         attestationObject: new Uint8Array(response.attestationObject),
         clientDataJSON: new Uint8Array(response.clientDataJSON),
       })

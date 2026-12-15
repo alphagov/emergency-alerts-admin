@@ -12,7 +12,7 @@ from app.models.webauthn_credential import RegistrationError, WebAuthnCredential
 def webauthn_authentication_post_data(fake_uuid, webauthn_credential, client_request):
     _set_up_webauthn_session(fake_uuid, client_request)
 
-    credential_id = WebAuthnCredential(webauthn_credential).to_credential_data().credential_id
+    credential_id = WebAuthnCredential(webauthn_credential).to_attested_credential_data().credential_id
 
     return cbor.encode(
         {
@@ -67,6 +67,7 @@ def test_begin_register_returns_encoded_options(
     webauthn_options = cbor.decode(response.data)["publicKey"]
     assert webauthn_options["attestation"] == "direct"
     assert webauthn_options["timeout"] == 30_000
+    assert isinstance(webauthn_options["challenge"], bytes)
 
     auth_selection = webauthn_options["authenticatorSelection"]
     assert "authenticatorAttachment" not in auth_selection
@@ -99,6 +100,8 @@ def test_begin_register_includes_existing_credentials(
 
     webauthn_options = cbor.decode(response.data)["publicKey"]
     assert len(webauthn_options["excludeCredentials"]) == 2
+    credential_id = WebAuthnCredential(webauthn_credential).to_attested_credential_data().credential_id
+    assert webauthn_options["excludeCredentials"][0]["id"] == credential_id
 
 
 def test_begin_register_stores_state_in_session(
@@ -243,6 +246,9 @@ def test_begin_authentication_returns_encoded_options(
 
     assert len(allowed_credentials) == 1
     assert decoded_data["publicKey"]["timeout"] == 30000
+    assert isinstance(decoded_data["publicKey"]["challenge"], bytes)
+    credential_id = WebAuthnCredential(webauthn_credential).to_attested_credential_data().credential_id
+    assert allowed_credentials[0]["id"] == credential_id
     get_creds_mock.assert_called_once_with(platform_admin_user["id"])
 
 
