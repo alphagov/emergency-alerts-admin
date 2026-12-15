@@ -101,47 +101,6 @@ def test_areas(areas, mock_areas, expected_length, mocker):
     assert len(list(broadcast_message.areas)) == expected_length
 
 
-def test_create_from_area(mocker, service_one, fake_uuid, mock_create_broadcast_message, mock_get_areas_by_ids):
-    # Asserts that once create_from_area class method called, the mocked API
-    # client method (broadcast_message_api_client.create_broadcast_message) is called
-    # with expected arguments
-    mocker.patch(
-        "app.models.areas.areas_api_client.get_area_dict",
-        return_value={
-            "E92000001": {
-                "id": "E92000001",
-                "geographic_id": "E92000001",
-                "name": "England",
-                "parent": None,
-                "geography_type": "country",
-            }
-        },
-    )
-
-    BroadcastMessage.create_from_area(
-        service_id=service_one,
-        area_ids=["E92000001"],
-        template_id="template_id",
-        content="Test content",
-        reference="Test Reference",
-    )
-    mock_create_broadcast_message.assert_called_once_with(
-        service_id=service_one,
-        reference="Test Reference",
-        content="Test content",
-        areas={
-            "E92000001": {
-                "id": "E92000001",
-                "geographic_id": "E92000001",
-                "name": "England",
-                "parent": None,
-                "geography_type": "country",
-            }
-        },
-        template_id="template_id",
-    )
-
-
 def test_create_from_content(mocker, service_one, fake_uuid, mock_create_broadcast_message):
     # Asserts that once class method create_from_content called, the mocked API
     # client method (broadcast_message_api_client.create_broadcast_message) is called

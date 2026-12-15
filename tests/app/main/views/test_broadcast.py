@@ -1265,7 +1265,6 @@ def test_broadcast_page(
     mock_get_template_from_id,
     mocker,
     mock_get_areas_by_ids,
-    mock_get_area_dict,
 ):
     service_one["permissions"] += ["broadcast"]
     client_request.login(active_user_create_broadcasts_permission)
@@ -1273,12 +1272,27 @@ def test_broadcast_page(
         "app.broadcast_message_api_client.create_broadcast_message",
         return_value={"id": fake_uuid, "service_id": service_one, "template_id": fake_uuid, "areas": {}},
     )
+    mock_add_areas_from_template = mocker.patch(
+        "app.areas_api_client.add_areas_from_template",
+        return_value=broadcast_message_json(
+            id_=fake_uuid,
+            service_id=SERVICE_ONE_ID,
+            template_id=fake_uuid,
+            areas={
+                "ids": ["E92000001", "S92000003"],
+                "names": ["England", "Scotland"],
+                "aggregate_names": ["England", "Scotland"],
+                "simple_polygons": MULTIPLE_ENGLAND,
+            },
+        ),
+    )
     client_request.get(
         ".broadcast",
         service_id=SERVICE_ONE_ID,
         template_id=fake_uuid,
         _expected_redirect=url_for(".choose_extra_content", service_id=SERVICE_ONE_ID, broadcast_message_id=fake_uuid),
     )
+    mock_add_areas_from_template.assert_called_once_with(fake_uuid, SERVICE_ONE_ID, fake_uuid)
 
 
 @pytest.mark.parametrize(
@@ -2377,6 +2391,145 @@ def test_choose_sub_area_page_for_district_shows_checkboxes_for_wards(
     )
 
 
+def test_choose_sub_area_page_keeps_selectable_districts_as_links(
+    client_request,
+    service_one,
+    mock_get_draft_broadcast_message,
+    fake_uuid,
+    active_user_create_broadcasts_permission,
+    mocker,
+):
+    mocker.patch(
+        "app.areas_api_client.get_area",
+        return_value={
+            "id": "E10000016",
+            "name": "Kent",
+            "parent_geography_id": None,
+            "geography_type_name": "local_authorities",
+        },
+    )
+    mocker.patch(
+        "app.areas_api_client.get_areas_for_parent",
+        return_value=[
+            {
+                "id": "E07000105",
+                "name": "Ashford",
+                "is_selectable": True,
+                "has_children": True,
+            },
+            {
+                "id": "E07000106",
+                "name": "Canterbury",
+                "is_selectable": True,
+                "has_children": True,
+            },
+        ],
+    )
+    service_one["permissions"] += ["broadcast"]
+    client_request.login(active_user_create_broadcasts_permission)
+
+    page = client_request.get(
+        "main.choose_sub_area",
+        service_id=SERVICE_ONE_ID,
+        message_id=fake_uuid,
+        library_slug="local_authorities",
+        area_slug="E10000016",
+        message_type="broadcast",
+    )
+
+    assert [
+        (
+            choice.select_one("a.file-list-filename-large")["href"],
+            normalize_spaces(choice.text),
+        )
+        for choice in page.select(".file-list-item")
+    ] == [
+        (
+            url_for(
+                "main.choose_sub_area",
+                service_id=SERVICE_ONE_ID,
+                message_id=fake_uuid,
+                message_type="broadcast",
+                library_slug="local_authorities",
+                area_slug="E07000105",
+                prev_area_slug="E10000016",
+            ),
+            "Ashford",
+        ),
+        (
+            url_for(
+                "main.choose_sub_area",
+                service_id=SERVICE_ONE_ID,
+                message_id=fake_uuid,
+                message_type="broadcast",
+                library_slug="local_authorities",
+                area_slug="E07000106",
+                prev_area_slug="E10000016",
+            ),
+            "Canterbury",
+        ),
+    ]
+    assert [
+        (
+            choice.select_one("input")["value"],
+            normalize_spaces(choice.select_one("label").text),
+        )
+        for choice in page.select("form[method=post] .govuk-checkboxes__item")
+    ] == [("y", "All of Kent")]
+
+
+def test_choose_sub_area_page_shows_ward_checkboxes_when_children_are_leaves(
+    client_request,
+    service_one,
+    mock_get_draft_broadcast_message,
+    fake_uuid,
+    active_user_create_broadcasts_permission,
+    mocker,
+):
+    mocker.patch(
+        "app.areas_api_client.get_area",
+        return_value={
+            "id": "E07000105",
+            "name": "Ashford",
+            "parent_geography_id": "E10000016",
+            "geography_type_name": "local_authorities",
+        },
+    )
+    mocker.patch(
+        "app.areas_api_client.get_areas_for_parent",
+        return_value=[
+            {
+                "id": "E05000001",
+                "name": "Ashford South",
+                "is_selectable": True,
+                "has_children": False,
+            },
+        ],
+    )
+    service_one["permissions"] += ["broadcast"]
+    client_request.login(active_user_create_broadcasts_permission)
+
+    page = client_request.get(
+        "main.choose_sub_area",
+        service_id=SERVICE_ONE_ID,
+        message_id=fake_uuid,
+        library_slug="local_authorities",
+        area_slug="E07000105",
+        message_type="broadcast",
+    )
+
+    assert [
+        (
+            choice.select_one("input")["value"],
+            normalize_spaces(choice.select_one("label").text),
+        )
+        for choice in page.select("form[method=post] .govuk-checkboxes__item")
+    ] == [
+        ("y", "All of Ashford"),
+        ("E05000001", "Ashford South"),
+    ]
+
+
 @pytest.mark.parametrize(
     "prev_area_slug, expected_back_link_url, expected_back_link_extra_kwargs",
     [
@@ -2785,7 +2938,6 @@ def test_add_broadcast_area(
             },
         ),
     )
-
     client_request.login(active_user_create_broadcasts_permission)
     client_request.post(
         ".choose_area",
@@ -3587,6 +3739,13 @@ def test_add_postcode_area_to_broadcast(
             },
         ),
     )
+    mock_add_custom_area.return_value = broadcast_message_json(
+        id_=fake_uuid,
+        template_id=fake_uuid,
+        created_by_id=fake_uuid,
+        service_id=SERVICE_ONE_ID,
+        areas=update_broadcast_data["areas"],
+    )
 
     client_request.login(active_user_create_broadcasts_permission)
     client_request.post(
@@ -3751,6 +3910,13 @@ def test_add_latitude_longitude_coordinate_area_to_broadcast(
                 "names": [],
             },
         ),
+    )
+    mock_add_coordinate_area.return_value = broadcast_message_json(
+        id_=fake_uuid,
+        template_id=fake_uuid,
+        created_by_id=fake_uuid,
+        service_id=SERVICE_ONE_ID,
+        areas=update_broadcast_data["areas"],
     )
     client_request.login(active_user_create_broadcasts_permission)
     client_request.post(
@@ -3923,6 +4089,13 @@ def test_add_easting_northing_coordinate_area_to_broadcast(
             },
             created_at="2020-02-20T10:20:20.000000",
         ),
+    )
+    mock_add_coordinate_area.return_value = broadcast_message_json(
+        id_=fake_uuid,
+        template_id=fake_uuid,
+        created_by_id=fake_uuid,
+        service_id=SERVICE_ONE_ID,
+        areas=update_broadcast_data["areas"],
     )
 
     client_request.login(active_user_create_broadcasts_permission)

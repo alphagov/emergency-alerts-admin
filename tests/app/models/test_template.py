@@ -1,5 +1,3 @@
-import pytest
-
 from app.models.template import Template
 from tests import template_json
 from tests.conftest import SERVICE_ONE_ID
@@ -13,72 +11,6 @@ def test_create_template_from_content(mocker, fake_uuid, mock_create_template):
         content="Test Content",
         template_folder_id=None,
         areas=[],
-    )
-
-
-@pytest.mark.parametrize(
-    ("area_ids", "areas"),
-    [
-        (
-            ["E92000001"],
-            {
-                "E92000001": {
-                    "id": "fake area ID",
-                    "geographic_id": "E92000001",
-                    "name": "England",
-                    "parent": None,
-                    "geography_type": "country",
-                }
-            },
-        ),
-        (
-            ["2km around the postcode BD1 1EE in Bradford"],
-            {
-                "2km around the postcode BD1 1EE in Bradford": {
-                    "id": "2km around the postcode BD1 1EE in Bradford",
-                    "geographic_id": None,
-                    "name": "2km around the postcode BD1 1EE in Bradford",
-                    "parent": None,
-                    "geography_type": "custom",
-                }
-            },
-        ),
-        (
-            ["5km around 54.0 latitude, -1.7 longitude, in Harrogate"],
-            {
-                "5km around 54.0 latitude, -1.7 longitude, in Harrogate": {
-                    "id": "5km around 54.0 latitude, -1.7 longitude, in Harrogate",
-                    "geographic_id": None,
-                    "name": "5km around 54.0 latitude, -1.7 longitude, in Harrogate",
-                    "parent": None,
-                    "geography_type": "custom",
-                }
-            },
-        ),
-    ],
-)
-def test_create_template_from_area(
-    mocker,
-    fake_uuid,
-    mock_create_template,
-    area_ids,
-    areas,
-):
-    mock_get_area_dict = mocker.patch(
-        "app.models.template.areas_api_client.get_area_dict",
-        return_value=areas,
-    )
-
-    Template.create_from_area(
-        service_id=SERVICE_ONE_ID,
-        area_ids=area_ids,
-    )
-
-    mock_get_area_dict.assert_called_once_with(area_ids)
-    mock_create_template.assert_called_once_with(
-        service_id=SERVICE_ONE_ID,
-        areas=areas,
-        template_folder_id=None,
     )
 
 

@@ -2765,17 +2765,16 @@ def mock_get_library_example(mocker):
 
 @pytest.fixture(scope="function")
 def mock_get_areas_for_library(mocker):
-    return mocker.patch(
-        "app.areas_api_client.get_areas_for_library",
-        return_value=[
-            {
-                "id": "E92000001",
-                "geographic_id": "E92000001",
-                "name": "England",
-                "geography_type": "countries",
-            }
-        ],
-    )
+    areas = [
+        {
+            "id": "E92000001",
+            "geographic_id": "E92000001",
+            "name": "England",
+            "geography_type": "countries",
+        }
+    ]
+    mocker.patch("app.areas_api_client.get_areas_with_children", return_value=areas)
+    return mocker.patch("app.areas_api_client.get_areas_for_library", return_value=areas)
 
 
 @pytest.fixture(scope="function")
@@ -2848,11 +2847,6 @@ def mock_get_areas_by_names(mocker):
 
 
 @pytest.fixture(scope="function")
-def mock_get_area_dict(mocker):
-    return mocker.patch("app.areas_api_client.get_area_dict", return_value={})
-
-
-@pytest.fixture(scope="function")
 def mock_add_areas(mocker):
     return mocker.patch("app.areas_api_client.add_areas", return_value="")
 
@@ -2878,7 +2872,7 @@ def mock_create_custom_area(mocker):
 
 @pytest.fixture(scope="function")
 def mock_add_custom_area(mocker):
-    return mocker.patch("app.areas_api_client.add_custom_area", return_value="")
+    return mocker.patch("app.areas_api_client.add_custom_area")
 
 
 @pytest.fixture(scope="function")
@@ -2899,7 +2893,7 @@ def mock_create_coordinate_area(mocker):
 
 @pytest.fixture(scope="function")
 def mock_add_coordinate_area(mocker):
-    return mocker.patch("app.areas_api_client.add_coordinate_area", return_value="")
+    return mocker.patch("app.areas_api_client.add_coordinate_area")
 
 
 @pytest.fixture(scope="function")
@@ -2925,7 +2919,7 @@ def mock_get_areas_by_names_returns_error_for_invalid_input(mocker):
 @pytest.fixture(scope="function")
 def mock_get_aberdeen_areas(mocker):
     return mocker.patch(
-        "app.areas_api_client.get_areas_for_library",
+        "app.areas_api_client.get_areas_with_children",
         return_value=[
             {
                 "id": "S12000033",
