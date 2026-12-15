@@ -71,7 +71,7 @@ emergency-alerts-utils @ git+https://github.com/alphagov/emergency-alerts-utils.
     # via -r requirements.in
 execnet==2.1.1
     # via pytest-xdist
-fido2==1.2.0
+fido2==2.3.0
     # via -r requirements.in
 flake8==7.3.0
     # via
