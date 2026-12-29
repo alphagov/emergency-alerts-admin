@@ -5,6 +5,7 @@ from app.formatters import (
     email_safe,
     format_datetime_relative,
     format_seconds_duration_as_time,
+    get_human_day,
     parse_seconds_as_hours_and_minutes,
     round_to_significant_figures,
 )
@@ -119,3 +120,20 @@ def test_round_to_significant_figures(value, significant_figures, expected_resul
 )
 def test_email_safe_return_dot_separated_email_domain(service_name, safe_email):
     assert email_safe(service_name) == safe_email
+
+
+@pytest.mark.parametrize(
+    "now, time, expected",
+    [
+        # 2026-07-10 23:30 UTC is 00:30 BST on 11 July, inside the 00:00-01:00 BST window
+        ("2026-07-10T23:30:00Z", "2026-07-10T23:15:00", "today"),  # 00:15 BST on 11 July
+        ("2026-07-10T23:30:00Z", "2026-07-11T09:00:00", "today"),  # 10:00 BST on 11 July
+        ("2026-07-10T23:30:00Z", "2026-07-10T19:00:00", "yesterday"),  # 20:00 BST on 10 July
+        ("2026-07-10T23:30:00Z", "2026-07-11T23:30:00", "tomorrow"),  # 00:30 BST on 12 July
+        # winter (GMT): unchanged behaviour
+        ("2026-01-10T00:30:00Z", "2026-01-10T00:15:00", "today"),
+    ],
+)
+def test_get_human_day_uses_london_date_for_now(now, time, expected):
+    with freeze_time(now):
+        assert get_human_day(time) == expected
