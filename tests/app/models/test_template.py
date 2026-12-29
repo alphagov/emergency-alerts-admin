@@ -38,7 +38,7 @@ def test_add_postcode_area_to_template(mocker, fake_uuid):
         return_value=template._dict,
     )
 
-    template.add_postcode_area(
+    template.add_custom_area(
         template.id,
         template.service_id,
         area_id="123e4567-e89b-12d3-a456-426614174000",

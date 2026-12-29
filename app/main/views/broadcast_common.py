@@ -382,7 +382,7 @@ def search_postcodes(service_id, message_type, message_id=None):
                 and message is updated.
                 """
                 if message:
-                    message = message.add_postcode_area(
+                    message = message.add_custom_area(
                         message.id,
                         message.service_id,
                         area_id=area_id,
@@ -393,7 +393,7 @@ def search_postcodes(service_id, message_type, message_id=None):
                     message = Message.create(
                         service_id=service_id, template_folder_id=template_folder_id, reference="", content=""
                     )
-                    message = message.add_postcode_area(
+                    message = message.add_custom_area(
                         message.id,
                         message.service_id,
                         area_id=area_id,

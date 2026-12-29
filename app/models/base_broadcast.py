@@ -147,7 +147,7 @@ class BaseBroadcast(JSONModel):
         return cls(areas_api_client.add_areas(id, service_id, new_area_ids, message_type))
 
     @classmethod
-    def add_postcode_area(cls, id, service_id, area_id, radius, message_type):
+    def add_custom_area(cls, id, service_id, area_id, radius, message_type):
         return cls(areas_api_client.add_custom_area(id, service_id, area_id, radius, message_type))
 
     @classmethod
