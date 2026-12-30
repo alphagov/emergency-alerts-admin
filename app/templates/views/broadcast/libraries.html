@@ -31,18 +31,19 @@
     {% endfor %}
   {% endif %}
 
-  {% for library in libraries|sort(attribute="route") %}
+  {% for library in libraries|sort(attribute="display_order") %}
     {% if library.route != "wards" %}
       <a class="file-list-filename-large govuk-link govuk-link--no-visited-state" href="{{ url_for('.choose_area', service_id=current_service.id, message_id=message_id, library_slug=library.route, message_type=message_type, template_folder_id=template_folder_id or None) }}">{{ library.name }}</a>
-      {% if library.route == 'coordinates' %}
-        <p class="file-list-hint-large">Use coordinates to create an alert area.</p>
-      {% elif library.route == 'postcodes' %}
-        <p class="file-list-hint-large">Choose a postcode to create a broadcast area from.</p>
-      {% elif library.route == 'flood_warning_areas' %}
-        <p class="file-list-hint-large">Use TA codes to create an alert area.</p>
-      {% else %}
-        <p class="file-list-hint-large">{{ library.examples }}</p>
-      {% endif %}
+
+      {% set hint = library.labels
+          | selectattr('fieldname', 'equalto', 'example_text')
+          | selectattr('level', 'equalto', 0)
+          | map(attribute='fieldvalue')
+          | first
+          | default(library.examples) %}
+
+      <p class="file-list-hint-large">{{ hint }}</p>
+
     {% endif %}
   {% endfor %}
 
