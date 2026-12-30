@@ -562,34 +562,6 @@ def search_flood_warning_areas(service_id, message_type, message_id=None):
     message = Message.from_id_or_403(message_id, service_id=service_id) if message_id else None
     form = FloodWarningForm()
 
-    def get_back_link_url():
-        # If there's a Flood Warning area added, the back link will just take them to view
-        # the alert/template, you cannot choose a new library to select areas from as
-        # Flood Warning areas can't be combined with other areas
-
-        # Sets default request_url
-        request_url = url_for(
-            ".choose_library",
-            service_id=service_id,
-            message_id=message_id,
-            message_type=message_type,
-        )
-        if message and message.areas:
-            if Message is BroadcastMessage:
-                request_url = url_for(
-                    ".view_current_broadcast",
-                    service_id=service_id,
-                    broadcast_message_id=message.id,
-                )
-            elif Message is Template:
-                request_url = url_for(
-                    ".view_template",
-                    service_id=service_id,
-                    template_id=message.id,
-                )
-
-        return request_url
-
     def get_redirect_url():
         request_url = ""
         if message:
@@ -615,7 +587,13 @@ def search_flood_warning_areas(service_id, message_type, message_id=None):
             broadcast_message=message,
             page_title="Choose Flood Warning Target Areas (TA)",
             form=form,
-            back_link=get_back_link_url(),
+            back_link=url_for(
+                ".choose_library",
+                service_id=service_id,
+                message_id=message_id,
+                message_type=message_type,
+                template_folder_id=template_folder_id,
+            ),
             template_folder_id=template_folder_id,
             message=message,
             message_type=message_type,
