@@ -126,6 +126,8 @@ class BroadcastAreaLibrary(SerialisedModelCollection):
         # `examples` stores the hint text displayed for each library
         self.route = data.get("route")
         self.version_id = data.get("version_id")
+        self.labels = data.get("labels", [])
+        self.display_order = data.get("display_order")
 
         super().__init__([])
 
