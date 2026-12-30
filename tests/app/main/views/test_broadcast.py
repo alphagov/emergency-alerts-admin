@@ -1556,6 +1556,7 @@ def test_search_local_authority_bulk_add_areas_page(
     active_user_create_broadcasts_permission,
     mock_get_areas_by_ids,
     mock_get_count_of_phones,
+    mock_get_libraries,
 ):
     service_one["permissions"] += ["broadcast"]
     mocker.patch(
@@ -3189,6 +3190,7 @@ def test_add_local_authority_areas_in_bulk_with_newline_delimiter(
     mock_check_can_update_status,
     mock_get_count_of_phones,
     mock_add_areas,
+    mock_get_libraries,
 ):
     service_one["permissions"] += ["broadcast"]
     client_request.login(active_user_create_broadcasts_permission)
@@ -3430,8 +3432,9 @@ def test_error_if_flood_warning_code_bulk_input_invalid(
     mock_add_areas_returns_error_for_invalid_input.side_effect = type(
         "MockAreaError",
         (Exception,),
-        {"message": "not found"},
+        {"message": "'test' not found"},
     )()
+    mock_get_flood_warning_area_library.return_value.labels[-1]["fieldvalue"] = "No matching TA code: {area}"
     service_one["permissions"] += ["broadcast"]
     mocker.patch(
         "app.broadcast_message_api_client.get_broadcast_message",
@@ -3471,7 +3474,7 @@ def test_error_if_flood_warning_code_bulk_input_invalid(
 
     assert normalize_spaces(page.select_one("h1").text) == "Enter Flood Warning Target Areas (TA) as a list"
     assert not page.select("ul.area-list li.area-list-item")
-    assert normalize_spaces(page.select_one(".govuk-error-message").text) == "Error: Flood Warning TA code not found"
+    assert normalize_spaces(page.select_one(".govuk-error-message").text) == "Error: No matching TA code: test"
     assert (
         normalize_spaces(page.select_one(".govuk-error-summary").text)
         == "There is a problem Flood Warning TA code not found"
@@ -3488,12 +3491,17 @@ def test_error_if_local_authority_bulk_input_invalid(
     active_user_create_broadcasts_permission,
     mock_get_areas_by_names_returns_error_for_invalid_input,
     mock_add_areas,
+    mock_get_libraries,
 ):
     mock_get_areas_by_names_returns_error_for_invalid_input.side_effect = type(
         "MockAreaError",
         (Exception,),
-        {"message": "Local authority 'test' not found'"},
+        {"message": "Local authority 'test' not found"},
     )()
+    local_authority_library = next(
+        library for library in mock_get_libraries.return_value if library["route"] == "local_authorities"
+    )
+    local_authority_library["labels"][-1]["fieldvalue"] = "No matching authority: {area}"
     service_one["permissions"] += ["broadcast"]
     mocker.patch(
         "app.broadcast_message_api_client.get_broadcast_message",
@@ -3535,7 +3543,7 @@ def test_error_if_local_authority_bulk_input_invalid(
 
     assert normalize_spaces(page.select_one("h1").text) == "Enter local authorities as a list"
     assert not page.select("ul.area-list li.area-list-item")
-    assert normalize_spaces(page.select_one(".govuk-error-message").text) == "Error: Local authority 'test' not found'"
+    assert normalize_spaces(page.select_one(".govuk-error-message").text) == "Error: No matching authority: test"
     assert normalize_spaces(page.select_one(".govuk-error-summary").text) == (
         "There is a problem Local authority not found"
     )
@@ -3550,7 +3558,14 @@ def test_error_if_local_authority_input_empty(
     fake_uuid,
     mocker,
     active_user_create_broadcasts_permission,
+    mock_get_libraries,
 ):
+    local_authority_labels = next(
+        library["labels"] for library in mock_get_libraries.return_value if library["route"] == "local_authorities"
+    )
+    labels_by_fieldname = {label["fieldname"]: label for label in local_authority_labels}
+    labels_by_fieldname["bulk_add_missing_summary"]["fieldvalue"] = "Enter one or more local authorities"
+    labels_by_fieldname["bulk_add_required_field"]["fieldvalue"] = "Enter a local authority"
     service_one["permissions"] += ["broadcast"]
     mocker.patch(
         "app.broadcast_message_api_client.get_broadcast_message",
@@ -3591,9 +3606,9 @@ def test_error_if_local_authority_input_empty(
 
     assert normalize_spaces(page.select_one("h1").text) == "Enter local authorities as a list"
     assert not page.select("ul.area-list li.area-list-item")
-    assert normalize_spaces(page.select_one(".govuk-error-message").text) == "Error: This field is required"
+    assert normalize_spaces(page.select_one(".govuk-error-message").text) == "Error: Enter a local authority"
     assert normalize_spaces(page.select_one(".govuk-error-summary").text) == (
-        "There is a problem Enter at least 1 Local authority"
+        "There is a problem Enter one or more local authorities"
     )
     assert not mock_update_broadcast_message.called
 

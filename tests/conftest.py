@@ -2659,6 +2659,31 @@ def mock_get_flood_warning_area_library(mocker):
         id="flood_warning_areas",
         name="Flood Warning Areas",
         route="flood_warning_areas",
+        labels=[
+            {
+                "fieldname": "bulk_add_page_title",
+                "fieldvalue": "Enter Flood Warning Target Areas (TA) as a list",
+            },
+            {"fieldname": "bulk_add_button_text", "fieldvalue": "Add areas"},
+            {
+                "fieldname": "bulk_add_hint_1",
+                "fieldvalue": "Emergency alerts can be sent to up to 25 target areas.",
+            },
+            {
+                "fieldname": "bulk_add_hint_2",
+                "fieldvalue": "Separate each TA code with a comma or write them on separate lines.",
+            },
+            {"fieldname": "bulk_add_duplicate_summary", "fieldvalue": "All Flood Warning TA codes must be unique"},
+            {
+                "fieldname": "bulk_add_duplicate_area",
+                "fieldvalue": "Flood Warning TA code '{area}' currently appears in the list more than once",
+            },
+            {"fieldname": "bulk_add_missing_summary", "fieldvalue": "Enter at least 1 Flood Warning TA code"},
+            {"fieldname": "bulk_add_required_field", "fieldvalue": "This field is required"},
+            {"fieldname": "bulk_add_limit", "fieldvalue": "Maximum of 25 TA codes in an emergency alert"},
+            {"fieldname": "bulk_add_not_found_summary", "fieldvalue": "Flood Warning TA code not found"},
+            {"fieldname": "bulk_add_not_found_area", "fieldvalue": "Flood Warning TA code '{area}' not found"},
+        ],
     )
     return mocker.patch(
         "app.models.areas.BroadcastAreaLibraries.get",
@@ -2718,6 +2743,59 @@ def mock_get_libraries(mocker):
                 "areas": [],
                 "version_id": "flood_warning_areas",
                 "display_order": 3,
+                "labels": [
+                    {
+                        "fieldname": "bulk_add_page_title",
+                        "fieldvalue": "Enter Flood Warning Target Areas (TA) as a list",
+                        "level": 0,
+                    },
+                    {"fieldname": "bulk_add_button_text", "fieldvalue": "Add areas", "level": 0},
+                    {
+                        "fieldname": "bulk_add_hint_1",
+                        "fieldvalue": "Emergency alerts can be sent to up to 25 target areas.",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_hint_2",
+                        "fieldvalue": "Separate each TA code with a comma or write them on separate lines.",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_duplicate_summary",
+                        "fieldvalue": "All Flood Warning TA codes must be unique",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_duplicate_area",
+                        "fieldvalue": "Flood Warning TA code '{area}' currently appears in the list more than once",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_missing_summary",
+                        "fieldvalue": "Enter at least 1 Flood Warning TA code",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_required_field",
+                        "fieldvalue": "This field is required",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_limit",
+                        "fieldvalue": "Maximum of 25 TA codes in an emergency alert",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_not_found_summary",
+                        "fieldvalue": "Flood Warning TA code not found",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_not_found_area",
+                        "fieldvalue": "Flood Warning TA code '{area}' not found",
+                        "level": 0,
+                    },
+                ],
             },
             {
                 "id": "wd25-lad25-ctyua25",
@@ -2728,6 +2806,68 @@ def mock_get_libraries(mocker):
                 "areas": [],
                 "version_id": "local_authorities",
                 "display_order": 4,
+                "labels": [
+                    {
+                        "fieldname": "bulk_add_page_title",
+                        "fieldvalue": "Enter local authorities as a list",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_button_text",
+                        "fieldvalue": "Add local authorities",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_hint_emphasis",
+                        "fieldvalue": "Enter your list of local authorities as a list into the text box.",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_hint_1",
+                        "fieldvalue": "You can have up to 25 local authorities as a list in one emergency alert.",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_hint_2",
+                        "fieldvalue": "Your list of local authorities can be entered as one per new line.",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_duplicate_summary",
+                        "fieldvalue": "All local authorities must be unique",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_duplicate_area",
+                        "fieldvalue": "{area} appears in the list more than once",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_missing_summary",
+                        "fieldvalue": "Enter at least 1 local authority",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_required_field",
+                        "fieldvalue": "This field is required",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_limit",
+                        "fieldvalue": "Maximum of 25 local authorities allowed as a list in one emergency alert",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_not_found_summary",
+                        "fieldvalue": "Local authority not found",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_not_found_area",
+                        "fieldvalue": "Local authority '{area}' not found",
+                        "level": 0,
+                    },
+                ],
             },
             {
                 "id": "police_force_areas",

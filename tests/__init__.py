@@ -577,12 +577,14 @@ class MockBroadcastAreaLibrary:
         examples=None,
         route="library-route",
         areas=None,
+        labels=None,
     ):
         self.id = id
         self.name = name
         self.name_singular = name_singular
         self.examples = examples if examples is not None else ["Example area"]
         self.route = route
+        self.labels = labels if labels is not None else []
         self.areas = areas if areas is not None else [MockArea({"id": "area-id", "name": "Example area"})]
         self.version_id = id
 
