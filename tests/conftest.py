@@ -2690,6 +2690,14 @@ def mock_get_libraries(mocker):
                 "route": "coordinates",
                 "areas": [MockArea({"id": "coordinate-area-id", "name": "England", "parent": None})],
                 "version_id": "coordinates",
+                "display_order": 1,
+                "labels": [
+                    {
+                        "fieldname": "example_text",
+                        "fieldvalue": "Use coordinates to create an alert area.",
+                        "level": 0,
+                    }
+                ],
             },
             {
                 "id": "ctry19",
@@ -2699,6 +2707,7 @@ def mock_get_libraries(mocker):
                 "route": "countries",
                 "areas": [MockArea({"id": "E92000001", "name": "England", "parent": None})],
                 "version_id": "countries",
+                "display_order": 2,
             },
             {
                 "id": "flood_warning_areas",
@@ -2708,6 +2717,7 @@ def mock_get_libraries(mocker):
                 "route": "flood_warning_areas",
                 "areas": [],
                 "version_id": "flood_warning_areas",
+                "display_order": 3,
             },
             {
                 "id": "wd25-lad25-ctyua25",
@@ -2717,6 +2727,7 @@ def mock_get_libraries(mocker):
                 "route": "local_authorities",
                 "areas": [],
                 "version_id": "local_authorities",
+                "display_order": 4,
             },
             {
                 "id": "police_force_areas",
@@ -2726,6 +2737,7 @@ def mock_get_libraries(mocker):
                 "route": "police_force_areas",
                 "areas": [],
                 "version_id": "police_force_areas",
+                "display_order": 5,
             },
             {
                 "id": "postcodes",
@@ -2735,6 +2747,7 @@ def mock_get_libraries(mocker):
                 "route": "postcodes",
                 "areas": [],
                 "version_id": "postcodes",
+                "display_order": 6,
             },
             {
                 "id": "REPPIR_DEPZ_sites",
@@ -2744,6 +2757,7 @@ def mock_get_libraries(mocker):
                 "route": "reppir_sites",
                 "areas": [],
                 "version_id": "reppir_sites",
+                "display_order": 7,
             },
             {
                 "id": "test",
@@ -2753,6 +2767,7 @@ def mock_get_libraries(mocker):
                 "route": "test",
                 "areas": [],
                 "version_id": "test",
+                "display_order": 8,
             },
         ],
     )
