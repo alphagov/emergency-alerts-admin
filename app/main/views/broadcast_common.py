@@ -631,6 +631,8 @@ def search_flood_warning_areas(service_id, message_type, message_id=None):
 @user_has_any_permissions(["create_broadcasts", "manage_templates"], restrict_admin_usage=True)
 def search_flood_warning_areas_as_a_list(service_id, message_type, message_id=None):
     template_folder_id = request.args.get("template_folder_id")
+    labels = _get_geography_type_labels("flood_warning_areas")
+    page_context = _get_bulk_add_page_context(labels)
     Message = get_message_type(message_type)
     message = Message.from_id_or_403(message_id, service_id=service_id) if message_id else None
     form = FloodWarningBulkAreasForm()
@@ -647,25 +649,23 @@ def search_flood_warning_areas_as_a_list(service_id, message_type, message_id=No
             message.add_areas(message.id, message.service_id, [*area_ids], message_type)
         except Exception as e:
             if e.message.startswith("duplicate_"):
-                form.form_errors = ["All Flood Warning TA codes must be unique"]
-                dup_area = e.message.replace("duplicate_", "")
-                form.areas.errors.append(
-                    f"Flood Warning TA code '{dup_area}' currently appears in the list more than once"
-                )
+                form.form_errors = [labels["bulk_add_duplicate_summary"]]
+                dup_area = e.message.removeprefix("duplicate_")
+                form.areas.errors.append(labels["bulk_add_duplicate_area"].format(area=dup_area))
             elif e.message == "missing_data":
-                form.form_errors = ["Enter at least 1 Flood Warning TA code"]
-                form.areas.errors.append("This field is required")
+                _set_bulk_add_missing_data_error(form, labels)
             elif e.message == "exceeds_limit":
-                form.form_errors = ["Maximum of 25 TA codes in an emergency alert"]
-                form.areas.errors.append("Maximum of 25 TA codes in an emergency alert")
+                form.form_errors = [labels["bulk_add_limit"]]
+                form.areas.errors.append(labels["bulk_add_limit"])
             else:
-                form.form_errors = ["Flood Warning TA code not found"]
-                form.areas.errors.append(f"Flood Warning TA code {e.message}")
+                area = _area_name_from_not_found_error(e.message, ids, "")
+                form.form_errors = [labels["bulk_add_not_found_summary"]]
+                form.areas.errors.append(labels["bulk_add_not_found_area"].format(area=area))
 
             return render_template(
-                "views/broadcast/search-flood-warnings-list.html",
+                "views/broadcast/search-areas-list.html",
                 broadcast_message=message,
-                page_title="Enter Flood Warning Target Areas (TA) as a list",
+                **page_context,
                 back_link=url_for(
                     ".search_flood_warning_areas",
                     service_id=service_id,
@@ -686,10 +686,13 @@ def search_flood_warning_areas_as_a_list(service_id, message_type, message_id=No
             )
         )
 
+    if request.method == "POST" and not (form.areas.data or "").strip():
+        _set_bulk_add_missing_data_error(form, labels)
+
     return render_template(
-        "views/broadcast/search-flood-warnings-list.html",
+        "views/broadcast/search-areas-list.html",
         broadcast_message=message,
-        page_title="Enter Flood Warning Target Areas (TA) as a list",
+        **page_context,
         back_link=url_for(
             ".search_flood_warning_areas",
             service_id=service_id,
@@ -715,6 +718,8 @@ def search_flood_warning_areas_as_a_list(service_id, message_type, message_id=No
 @user_has_any_permissions(["create_broadcasts", "manage_templates"], restrict_admin_usage=True)
 def search_local_authority_areas_as_a_list(service_id, message_type, message_id=None):
     template_folder_id = request.args.get("template_folder_id")
+    labels = _get_geography_type_labels("local_authorities")
+    page_context = _get_bulk_add_page_context(labels)
     Message = get_message_type(message_type)
     message = Message.from_id_or_403(message_id, service_id=service_id) if message_id else None
     form = LocalAuthorityBulkAreasForm()
@@ -725,23 +730,23 @@ def search_local_authority_areas_as_a_list(service_id, message_type, message_id=
             area_ids = areas_api_client.get_local_authorities_by_names(ids)
         except Exception as e:
             if e.message.startswith("duplicate_"):
-                form.form_errors = ["All local authorities must be unique"]
-                dup_area = e.message.replace("duplicate_", "")
-                form.areas.errors.append(f"{dup_area} appears in the list more than once")
+                form.form_errors = [labels["bulk_add_duplicate_summary"]]
+                dup_area = e.message.removeprefix("duplicate_")
+                form.areas.errors.append(labels["bulk_add_duplicate_area"].format(area=dup_area))
             elif e.message == "missing_data":
-                form.form_errors = ["Enter at least 1 local authority"]
-                form.areas.errors.append("This field is required")
+                _set_bulk_add_missing_data_error(form, labels)
             elif e.message == "exceeds_limit":
-                form.form_errors = ["Maximum of 25 local authorities allowed as a list in one emergency alert"]
-                form.areas.errors.append("Maximum of 25 local authorities allowed as a list in one emergency alert")
+                form.form_errors = [labels["bulk_add_limit"]]
+                form.areas.errors.append(labels["bulk_add_limit"])
             else:
-                form.form_errors = ["Local authority not found"]
-                form.areas.errors.append(e.message)
+                area = _area_name_from_not_found_error(e.message, ids, "Local authority ")
+                form.form_errors = [labels["bulk_add_not_found_summary"]]
+                form.areas.errors.append(labels["bulk_add_not_found_area"].format(area=area))
 
             return render_template(
-                "views/broadcast/search-local-authority-list.html",
+                "views/broadcast/search-areas-list.html",
                 broadcast_message=message,
-                page_title="Enter local authorities as a list",
+                **page_context,
                 back_link=url_for(
                     ".choose_area",
                     service_id=service_id,
@@ -770,10 +775,13 @@ def search_local_authority_areas_as_a_list(service_id, message_type, message_id=
             )
         )
 
+    if request.method == "POST" and not (form.areas.data or "").strip():
+        _set_bulk_add_missing_data_error(form, labels)
+
     return render_template(
-        "views/broadcast/search-local-authority-list.html",
+        "views/broadcast/search-areas-list.html",
         broadcast_message=message,
-        page_title="Enter local authorities as a list",
+        **page_context,
         back_link=url_for(
             ".choose_area",
             service_id=service_id,
@@ -786,6 +794,32 @@ def search_local_authority_areas_as_a_list(service_id, message_type, message_id=
         message_type=message_type,
         form=form,
     )
+
+
+def _get_geography_type_labels(route):
+    library = BroadcastAreaLibraries().get(route)
+    return {label["fieldname"]: label["fieldvalue"] for label in library.labels}
+
+
+def _get_bulk_add_page_context(labels):
+    return {
+        "page_title": labels["bulk_add_page_title"],
+        "button_text": labels["bulk_add_button_text"],
+        "hint_emphasis": labels.get("bulk_add_hint_emphasis"),
+        "hint_text": [labels["bulk_add_hint_1"], labels["bulk_add_hint_2"]],
+    }
+
+
+def _set_bulk_add_missing_data_error(form, labels):
+    form.form_errors = [labels["bulk_add_missing_summary"]]
+    form.areas.errors = [labels["bulk_add_required_field"]]
+
+
+def _area_name_from_not_found_error(error_message, area_names, prefix):
+    for area_name in area_names:
+        if error_message == f"{prefix}'{area_name}' not found":
+            return area_name
+    raise ValueError(f"Unexpected area lookup error: {error_message}")
 
 
 @main.route("/services/<uuid:service_id>/<message_type>/<uuid:message_id>/remove/<area_slug>")
