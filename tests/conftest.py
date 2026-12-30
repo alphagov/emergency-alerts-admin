@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from functools import partial
-from unittest.mock import Mock, PropertyMock
+from unittest.mock import Mock, PropertyMock, patch
 from uuid import UUID, uuid4
 
 import pytest
@@ -14,11 +14,16 @@ from flask import Flask, Response, url_for
 from notifications_python_client.errors import HTTPError
 
 from app import create_app, webauthn_server
-from app.models.broadcast_message import BroadcastMessage
-from app.models.template import Template
-from tests.app.broadcast_areas.custom_polygons import HG3_2RL, MULTIPLE_ENGLAND
+from app.notify_client.areas_api_client import AreasAPIClient
+from tests.app.broadcast_areas.custom_polygons import MULTIPLE_ENGLAND
+
+with patch.object(AreasAPIClient, "get_libraries", return_value=[]):
+    from app.models.broadcast_message import BroadcastMessage
+    from app.models.template import Template
+    from tests.app.utils.test_broadcast import MockArea
 
 from . import (
+    MockBroadcastAreaLibrary,
     NotifyBeautifulSoup,
     TestClient,
     api_key_json,
@@ -256,27 +261,6 @@ def mock_get_template_with_area(mocker):
                 "names": ["England"],
                 "aggregate_names": ["England"],
                 "simple_polygons": MULTIPLE_ENGLAND,
-            },
-        )
-        return {"data": template}
-
-    return mocker.patch("app.template_api_client.get_template", side_effect=_get)
-
-
-@pytest.fixture(scope="function")
-def mock_get_template_with_custom_area(mocker):
-    def _get(service_id, template_id, version=None):
-        template = template_json(
-            service_id,
-            template_id,
-            "Sample Template",
-            "broadcast",
-            "Template <em>content</em> with & entity",
-            areas={
-                "ids": ["5km around 54.0 latitude, -1.7 longitude, in Harrogate"],
-                "names": ["5km around 54.0 latitude, -1.7 longitude, in Harrogate"],
-                "aggregate_names": ["5km around 54.0 latitude, -1.7 longitude, in Harrogate"],
-                "simple_polygons": [HG3_2RL],
             },
         )
         return {"data": template}
@@ -2664,3 +2648,525 @@ def mock_admin_action_notification(mocker):
 @pytest.fixture
 def mock_get_count_of_phones(mocker):
     return mocker.patch("app.broadcast_message_api_client.get_count_of_phones", return_value=100_000)
+
+
+# Areas API client mock fixtures
+
+
+@pytest.fixture(scope="function")
+def mock_get_flood_warning_area_library(mocker):
+    library = MockBroadcastAreaLibrary(
+        id="flood_warning_areas",
+        name="Flood Warning Areas",
+        route="flood_warning_areas",
+        labels=[
+            {
+                "fieldname": "bulk_add_page_title",
+                "fieldvalue": "Enter Flood Warning Target Areas (TA) as a list",
+            },
+            {"fieldname": "bulk_add_button_text", "fieldvalue": "Add areas"},
+            {
+                "fieldname": "bulk_add_hint_1",
+                "fieldvalue": "Emergency alerts can be sent to up to 25 target areas.",
+            },
+            {
+                "fieldname": "bulk_add_hint_2",
+                "fieldvalue": "Separate each TA code with a comma or write them on separate lines.",
+            },
+            {"fieldname": "bulk_add_duplicate_summary", "fieldvalue": "All Flood Warning TA codes must be unique"},
+            {
+                "fieldname": "bulk_add_duplicate_area",
+                "fieldvalue": "Flood Warning TA code '{area}' currently appears in the list more than once",
+            },
+            {"fieldname": "bulk_add_missing_summary", "fieldvalue": "Enter at least 1 Flood Warning TA code"},
+            {"fieldname": "bulk_add_required_field", "fieldvalue": "This field is required"},
+            {"fieldname": "bulk_add_limit", "fieldvalue": "Maximum of 25 TA codes in an emergency alert"},
+            {"fieldname": "bulk_add_not_found_summary", "fieldvalue": "Flood Warning TA code not found"},
+            {"fieldname": "bulk_add_not_found_area", "fieldvalue": "Flood Warning TA code '{area}' not found"},
+        ],
+    )
+    return mocker.patch(
+        "app.models.areas.BroadcastAreaLibraries.get",
+        return_value=library,
+    )
+
+
+@pytest.fixture(scope="function")
+def mock_get_broadcast_areas(mocker):
+    return mocker.patch(
+        "app.models.base_broadcast.Areas.get",
+        return_value=[
+            MockArea({"id": "E92000001", "name": "England", "parent": None}),
+            MockArea({"id": "S92000003", "name": "Scotland", "parent": None}),
+        ],
+    )
+
+
+@pytest.fixture(scope="function")
+def mock_get_libraries(mocker):
+    return mocker.patch(
+        "app.areas_api_client.get_libraries",
+        return_value=[
+            {
+                "id": "coordinates",
+                "name": "Coordinates",
+                "name_singular": "Coordinate area",
+                "examples": [],
+                "route": "coordinates",
+                "areas": [MockArea({"id": "coordinate-area-id", "name": "England", "parent": None})],
+                "version_id": "coordinates",
+                "display_order": 1,
+                "labels": [
+                    {
+                        "fieldname": "example_text",
+                        "fieldvalue": "Use coordinates to create an alert area.",
+                        "level": 0,
+                    }
+                ],
+            },
+            {
+                "id": "ctry19",
+                "name": "Countries",
+                "name_singular": "Country",
+                "examples": [],
+                "route": "countries",
+                "areas": [MockArea({"id": "E92000001", "name": "England", "parent": None})],
+                "version_id": "countries",
+                "display_order": 2,
+            },
+            {
+                "id": "flood_warning_areas",
+                "name": "Flood Warning Target Areas (TA code)",
+                "name_singular": "Flood Warning Target Area (TA code)",
+                "examples": [],
+                "route": "flood_warning_areas",
+                "areas": [],
+                "version_id": "flood_warning_areas",
+                "display_order": 3,
+                "labels": [
+                    {
+                        "fieldname": "bulk_add_page_title",
+                        "fieldvalue": "Enter Flood Warning Target Areas (TA) as a list",
+                        "level": 0,
+                    },
+                    {"fieldname": "bulk_add_button_text", "fieldvalue": "Add areas", "level": 0},
+                    {
+                        "fieldname": "bulk_add_hint_1",
+                        "fieldvalue": "Emergency alerts can be sent to up to 25 target areas.",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_hint_2",
+                        "fieldvalue": "Separate each TA code with a comma or write them on separate lines.",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_duplicate_summary",
+                        "fieldvalue": "All Flood Warning TA codes must be unique",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_duplicate_area",
+                        "fieldvalue": "Flood Warning TA code '{area}' currently appears in the list more than once",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_missing_summary",
+                        "fieldvalue": "Enter at least 1 Flood Warning TA code",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_required_field",
+                        "fieldvalue": "This field is required",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_limit",
+                        "fieldvalue": "Maximum of 25 TA codes in an emergency alert",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_not_found_summary",
+                        "fieldvalue": "Flood Warning TA code not found",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_not_found_area",
+                        "fieldvalue": "Flood Warning TA code '{area}' not found",
+                        "level": 0,
+                    },
+                ],
+            },
+            {
+                "id": "wd25-lad25-ctyua25",
+                "name": "Local authorities",
+                "name_singular": "Local authority",
+                "examples": [],
+                "route": "local_authorities",
+                "areas": [],
+                "version_id": "local_authorities",
+                "display_order": 4,
+                "labels": [
+                    {
+                        "fieldname": "bulk_add_page_title",
+                        "fieldvalue": "Enter local authorities as a list",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_button_text",
+                        "fieldvalue": "Add local authorities",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_hint_emphasis",
+                        "fieldvalue": "Enter your list of local authorities as a list into the text box.",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_hint_1",
+                        "fieldvalue": "You can have up to 25 local authorities as a list in one emergency alert.",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_hint_2",
+                        "fieldvalue": "Your list of local authorities can be entered as one per new line.",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_duplicate_summary",
+                        "fieldvalue": "All local authorities must be unique",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_duplicate_area",
+                        "fieldvalue": "{area} appears in the list more than once",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_missing_summary",
+                        "fieldvalue": "Enter at least 1 local authority",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_required_field",
+                        "fieldvalue": "This field is required",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_limit",
+                        "fieldvalue": "Maximum of 25 local authorities allowed as a list in one emergency alert",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_not_found_summary",
+                        "fieldvalue": "Local authority not found",
+                        "level": 0,
+                    },
+                    {
+                        "fieldname": "bulk_add_not_found_area",
+                        "fieldvalue": "Local authority '{area}' not found",
+                        "level": 0,
+                    },
+                ],
+            },
+            {
+                "id": "police_force_areas",
+                "name": "Police forces in England and Wales",
+                "name_singular": "Police force in England and Wales",
+                "examples": [],
+                "route": "police_force_areas",
+                "areas": [],
+                "version_id": "police_force_areas",
+                "display_order": 5,
+            },
+            {
+                "id": "postcodes",
+                "name": "Postcode areas",
+                "name_singular": "Postcode",
+                "examples": [],
+                "route": "postcodes",
+                "areas": [],
+                "version_id": "postcodes",
+                "display_order": 6,
+            },
+            {
+                "id": "REPPIR_DEPZ_sites",
+                "name": "REPPIR DEPZ sites",
+                "name_singular": "REPPIR DEPZ site",
+                "examples": [],
+                "route": "reppir_sites",
+                "areas": [],
+                "version_id": "reppir_sites",
+                "display_order": 7,
+            },
+            {
+                "id": "test",
+                "name": "Test areas",
+                "name_singular": "Test area",
+                "examples": [],
+                "route": "test",
+                "areas": [],
+                "version_id": "test",
+                "display_order": 8,
+            },
+        ],
+    )
+
+
+@pytest.fixture(scope="function")
+def mock_get_library_example(mocker):
+    return mocker.patch("app.areas_api_client.get_library_example", return_value="")
+
+
+@pytest.fixture(scope="function")
+def mock_get_areas_for_library(mocker):
+    areas = [
+        {
+            "id": "E92000001",
+            "geographic_id": "E92000001",
+            "name": "England",
+            "geography_type": "countries",
+        }
+    ]
+    mocker.patch("app.areas_api_client.get_areas_with_children", return_value=areas)
+    return mocker.patch("app.areas_api_client.get_areas_for_library", return_value=areas)
+
+
+@pytest.fixture(scope="function")
+def mock_get_areas_for_parent(mocker):
+    return mocker.patch(
+        "app.areas_api_client.get_areas_for_parent",
+        return_value=[
+            {
+                "id": "child-area-id",
+                "geographic_id": "child-geographic-id",
+                "name": "Child area",
+                "parent": None,
+                "geography_type": "generic",
+            }
+        ],
+    )
+
+
+@pytest.fixture(scope="function")
+def mock_get_areas_by_ids(mocker):
+    return mocker.patch(
+        "app.areas_api_client.get_areas_by_ids",
+        return_value=[
+            {
+                "id": "area-id",
+                "geographic_id": "geographic-id",
+                "name": "Area name",
+                "parent": None,
+                "geography_type": "generic",
+            }
+        ],
+    )
+
+
+@pytest.fixture(scope="function")
+def mock_get_area(mocker):
+    return mocker.patch(
+        "app.areas_api_client.get_area",
+        return_value={
+            "id": "area-id",
+            "geographic_id": "geographic-id",
+            "name": "Area name",
+            "parent": None,
+            "geography_type": "generic",
+        },
+    )
+
+
+@pytest.fixture(scope="function")
+def mock_get_area_by_geographic_id(mocker):
+    return mocker.patch(
+        "app.areas_api_client.get_area_by_geographic_id",
+        return_value=[
+            MockArea(
+                {
+                    "id": "geo-id",
+                    "geographic_id": "geographic-id",
+                    "name": "Geographic area",
+                    "parent": None,
+                    "geography_type": "generic",
+                }
+            )
+        ],
+    )
+
+
+@pytest.fixture(scope="function")
+def mock_get_areas_by_names(mocker):
+    return mocker.patch("app.areas_api_client.get_local_authorities_by_names", return_value=[])
+
+
+@pytest.fixture(scope="function")
+def mock_get_areas_by_geographic_ids_and_type(mocker):
+    return mocker.patch(
+        "app.areas_api_client.get_areas_by_geographic_ids_and_type",
+        return_value=["123e4567-e89b-12d3-a456-426614174000"],
+    )
+
+
+@pytest.fixture(scope="function")
+def mock_add_areas(mocker):
+    return mocker.patch("app.areas_api_client.add_areas", return_value="")
+
+
+@pytest.fixture(scope="function")
+def mock_get_custom_area_centroid(mocker):
+    return mocker.patch(
+        "app.areas_api_client.get_custom_area_centroid",
+        return_value="POINT (-2 54)",
+    )
+
+
+@pytest.fixture(scope="function")
+def mock_create_custom_area(mocker):
+    return mocker.patch(
+        "app.areas_api_client.create_custom_area",
+        return_value={
+            "circle": ("POLYGON ((-1.75 53.79, " "-1.74 53.79, " "-1.74 53.80, " "-1.75 53.80, " "-1.75 53.79))"),
+            "id": "123e4567-e89b-12d3-a456-426614174000",
+        },
+    )
+
+
+@pytest.fixture(scope="function")
+def mock_add_custom_area(mocker):
+    return mocker.patch("app.areas_api_client.add_custom_area")
+
+
+@pytest.fixture(scope="function")
+def mock_get_coordinate_centroid(mocker):
+    return mocker.patch(
+        "app.areas_api_client.get_coordinate_centroid",
+        return_value={"lat": 51.5, "lon": -0.1},
+    )
+
+
+@pytest.fixture(scope="function")
+def mock_create_coordinate_area(mocker):
+    return mocker.patch(
+        "app.areas_api_client.create_coordinate_area",
+        return_value="POLYGON ((-0.1400 51.5150,-0.1400 51.4950,-0.1000 51.4950,-0.1000 51.5150,-0.1400 51.5150))",
+    )
+
+
+@pytest.fixture(scope="function")
+def mock_add_coordinate_area(mocker):
+    return mocker.patch("app.areas_api_client.add_coordinate_area")
+
+
+@pytest.fixture(scope="function")
+def mock_check_coordinates_valid(mocker):
+    return mocker.patch("app.areas_api_client.check_coordinates_valid", return_value=True)
+
+
+@pytest.fixture(scope="function")
+def mock_remove_area(mocker):
+    return mocker.patch("app.areas_api_client.remove_area", return_value="")
+
+
+@pytest.fixture(scope="function")
+def mock_add_areas_returns_error_for_invalid_input(mocker):
+    return mocker.patch("app.areas_api_client.add_areas")
+
+
+@pytest.fixture(scope="function")
+def mock_get_areas_by_names_returns_error_for_invalid_input(mocker):
+    return mocker.patch("app.areas_api_client.get_local_authorities_by_names")
+
+
+@pytest.fixture(scope="function")
+def mock_get_aberdeen_areas(mocker):
+    return mocker.patch(
+        "app.areas_api_client.get_areas_with_children",
+        return_value=[
+            {
+                "id": "S12000033",
+                "geographic_id": "S12000033",
+                "name": "Aberdeen City",
+                "parent": None,
+                "geography_type": "local_authorities",
+            },
+            {
+                "id": "S12000034",
+                "geographic_id": "S12000034",
+                "name": "Aberdeenshire",
+                "parent": None,
+                "geography_type": "local_authorities",
+            },
+            {
+                "id": "E07000223",
+                "geographic_id": "E07000223",
+                "name": "Adur",
+                "parent": None,
+                "geography_type": "local_authorities",
+            },
+            {
+                "id": "E07000032",
+                "geographic_id": "E07000032",
+                "name": "Amber Valley",
+                "parent": None,
+                "geography_type": "local_authorities",
+            },
+            {
+                "id": "S12000041",
+                "geographic_id": "S12000041",
+                "name": "Angus",
+                "parent": None,
+                "geography_type": "local_authorities",
+            },
+            {
+                "id": "N09000001",
+                "geographic_id": "N09000001",
+                "name": "Antrim and Newtownabbey",
+                "parent": None,
+                "geography_type": "local_authorities",
+            },
+            {
+                "id": "N09000011",
+                "geographic_id": "N09000011",
+                "name": "Ards and North Down",
+                "parent": None,
+                "geography_type": "local_authorities",
+            },
+            {
+                "id": "S12000035",
+                "geographic_id": "S12000035",
+                "name": "Argyll and Bute",
+                "parent": None,
+                "geography_type": "local_authorities",
+            },
+            {
+                "id": "E07000224",
+                "geographic_id": "E07000224",
+                "name": "Arun",
+                "parent": None,
+                "geography_type": "local_authorities",
+            },
+            {
+                "id": "E07000170",
+                "geographic_id": "E07000170",
+                "name": "Ashfield",
+                "parent": None,
+                "geography_type": "local_authorities",
+            },
+            {
+                "id": "E07000105",
+                "geographic_id": "E07000105",
+                "name": "Ashford",
+                "parent": None,
+                "geography_type": "local_authorities",
+            },
+            {
+                "id": "E07000200",
+                "geographic_id": "E07000200",
+                "name": "Babergh",
+                "parent": None,
+                "geography_type": "local_authorities",
+            },
+        ],
+    )
