@@ -1159,8 +1159,6 @@ class ClientRequest(ABC):
 
 @pytest.fixture  # noqa (C901 too complex)
 def client_request(_logged_in_client, mocker, service_one) -> ClientRequest:  # noqa (C901 too complex)
-    mocker.patch("app.feature_toggle_api_client.get_feature_toggle", return_value={})
-
     class ClientRequestImpl(ClientRequest):
         @staticmethod
         @contextmanager

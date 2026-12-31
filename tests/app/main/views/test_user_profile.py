@@ -171,11 +171,10 @@ def test_should_render_change_email_continue_after_authenticate_email(
     assert "test@digital.cabinet-office.gov.uk" in page.text
 
 
-def test_email_confirm_link_does_not_set_a_cookie_when_the_browser_sends_none(notify_admin, mocker, fake_uuid):
+def test_email_confirm_link_does_not_set_a_cookie_when_the_browser_sends_none(notify_admin, fake_uuid):
     # Clicking the link in webmail is a navigation that another site starts, so the browser leaves out our
     # SameSite=Strict session cookie. If this response set a cookie, it would replace the user's real one and
     # sign them out.
-    mocker.patch("app.feature_toggle_api_client.get_feature_toggle", return_value={})
     token = generate_token(
         payload=json.dumps({"user_id": fake_uuid, "email": "new_email@gov.uk"}),
         secret=notify_admin.config["SECRET_KEY"],
