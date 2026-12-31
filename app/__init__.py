@@ -161,6 +161,7 @@ def create_app(application):
 
     logging.init_app(application)
     webauthn_server.init_app(application)
+    load_service_is_not_live_flag(application)
 
     login_manager.login_view = "main.sign_in"
     login_manager.login_message_category = "default"
@@ -298,6 +299,13 @@ def load_organisation_before_request():
                     raise
 
 
+def load_service_is_not_live_flag(application):
+    if application.config.get("SERVICE_IS_NOT_LIVE_FLAG") is None:
+        application.config["SERVICE_IS_NOT_LIVE_FLAG"] = feature_toggle_api_client.get_feature_toggle(
+            "service_is_not_live"
+        )
+
+
 def load_service_status_before_request():
     g.service_status_text = None
 
@@ -309,7 +317,7 @@ def load_service_status_before_request():
     if hide_service_status == "true":
         return
 
-    service_is_not_live_flag = feature_toggle_api_client.get_feature_toggle("service_is_not_live")
+    service_is_not_live_flag = current_app.config["SERVICE_IS_NOT_LIVE_FLAG"]
     flag_enabled = service_is_not_live_flag.get("is_enabled", False)
     g.service_status_text = service_is_not_live_flag["display_html"] if flag_enabled else None
 

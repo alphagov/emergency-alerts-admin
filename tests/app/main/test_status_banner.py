@@ -1,14 +1,14 @@
-from unittest.mock import patch
+from flask import Flask
 
+from app import load_service_is_not_live_flag
 from app.utils.labels import LABELS
 
 
-@patch("app.feature_toggle_api_client.get_feature_toggle")
 def test_service_not_live_banner_displayed(
-    mock_get_feature_toggle,
     client_request,
+    notify_admin,
 ):
-    mock_get_feature_toggle.return_value = {
+    notify_admin.config["SERVICE_IS_NOT_LIVE_FLAG"] = {
         "is_enabled": True,
         "display_html": "Service not production",
     }
@@ -19,12 +19,11 @@ def test_service_not_live_banner_displayed(
     assert "Service not production" in page.text
 
 
-@patch("app.feature_toggle_api_client.get_feature_toggle")
 def test_service_not_live_banner_not_displayed(
-    mock_get_feature_toggle,
     client_request,
+    notify_admin,
 ):
-    mock_get_feature_toggle.return_value = {
+    notify_admin.config["SERVICE_IS_NOT_LIVE_FLAG"] = {
         "is_enabled": False,
         "display_html": "Service not production",
     }
@@ -35,13 +34,12 @@ def test_service_not_live_banner_not_displayed(
     assert "Service not production" not in page.text
 
 
-@patch("app.feature_toggle_api_client.get_feature_toggle")
 def test_training_banner_not_displayed(
-    mock_get_feature_toggle,
     client_request,
+    notify_admin,
     mocker,
 ):
-    mock_get_feature_toggle.return_value = {
+    notify_admin.config["SERVICE_IS_NOT_LIVE_FLAG"] = {
         "is_enabled": False,
         "display_html": "Service not production",
     }
@@ -57,13 +55,12 @@ def test_training_banner_not_displayed(
     assert LABELS.service.training_service_status not in page.text
 
 
-@patch("app.feature_toggle_api_client.get_feature_toggle")
 def test_training_banner_displayed(
-    mock_get_feature_toggle,
     client_request,
+    notify_admin,
     mocker,
 ):
-    mock_get_feature_toggle.return_value = {
+    notify_admin.config["SERVICE_IS_NOT_LIVE_FLAG"] = {
         "is_enabled": False,
         "display_html": "Service not production",
     }
@@ -77,3 +74,21 @@ def test_training_banner_displayed(
 
     assert "Service not production" not in page.text
     assert LABELS.service.training_service_status in page.text
+
+
+def test_service_not_live_flag_is_loaded_once_on_startup(mocker):
+    service_is_not_live_flag = {
+        "is_enabled": True,
+        "display_html": "Service not production",
+    }
+    mock_get_feature_toggle = mocker.patch(
+        "app.feature_toggle_api_client.get_feature_toggle",
+        return_value=service_is_not_live_flag,
+    )
+    application = Flask("test")
+
+    load_service_is_not_live_flag(application)
+    load_service_is_not_live_flag(application)
+
+    assert application.config["SERVICE_IS_NOT_LIVE_FLAG"] == service_is_not_live_flag
+    mock_get_feature_toggle.assert_called_once_with("service_is_not_live")
