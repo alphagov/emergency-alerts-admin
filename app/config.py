@@ -35,6 +35,7 @@ class Config(object):
     ENCRYPTION_DANGEROUS_SALT = os.environ.get("ENCRYPTION_DANGEROUS_SALT")
 
     API_HOST_NAME = os.environ.get("API_HOST_NAME", "http://localhost:6011")
+    SERVICE_IS_NOT_LIVE_FLAG = None
     ADMIN_EXTERNAL_URL = os.environ.get("ADMIN_EXTERNAL_URL", "http://localhost:6012")
     ZENDESK_API_KEY = os.environ.get("ZENDESK_API_KEY")
 
@@ -146,6 +147,7 @@ class Hosted(Config):
 class Test(Config):
     DEBUG = True
     TESTING = True
+    SERVICE_IS_NOT_LIVE_FLAG = {}
     WTF_CSRF_ENABLED = False
     HOST = "test"
     API_HOST_NAME = "http://you-forgot-to-mock-an-api-call-to"
